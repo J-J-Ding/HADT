@@ -1,6 +1,6 @@
 {
-  "last_check": "2026-11-29T04:40:41.982474+08:00",
-  "primary_completed": 356,
+  "last_check": "2026-11-29T05:41:16.794134+08:00",
+  "primary_completed": 371,
   "primary_total": 420,
   "reviewer_progress": {
     "status": "waiting_for_primary",
@@ -26,30 +26,20 @@
     ],
     "bibliography_policy": "Preserve author edits; report duplicate keys without rewriting bibliography. Compilation and citation resolution must succeed.",
     "status": "published",
-    "updated": "2026-11-29T04:40:41.919948+08:00",
+    "updated": "2026-11-29T05:41:16.735787+08:00",
     "primary_published_runs": 345,
     "complete_settings": 23,
     "best_count": 21,
     "reviewer_results_included": false,
     "introduction_unchanged": true,
     "changed_files": [
-      "main.tex",
-      "results/revised_external.tex",
-      "results/revised_external_intervals.tex",
-      "results/completion_comparison_analysis.tex",
-      "results/completion_scope.tex",
-      "results/supplement_external_intervals.tex",
-      "results/snapshot_baseline_aggregates.csv",
       "results/snapshot_audit.json",
-      "results/snapshot_baseline_runs.csv",
       "main.pdf",
-      "main.log",
-      "main.aux",
       "supplement.pdf"
     ],
-    "backup": "/home/dingjunjie/PythonCode/Project2/1030TPF/outputs/paper_hourly_monitor/updates/20261129_044026/before",
-    "pdf_sha256": "bd4441d79604652ba0bd919ee78b0ad355659054f9bfdde579eba24f0787b9e1"
+    "backup": "/home/dingjunjie/PythonCode/Project2/1030TPF/outputs/paper_hourly_monitor/updates/20261129_054101/before",
+    "pdf_sha256": "0dd567fc89b75995efa0c296b31338d973293c68479311dbd142a3c7b716fba3"
   },
-  "next_hourly_check_epoch": 1795902041.9825006,
+  "next_hourly_check_epoch": 1795905676.7941597,
   "model_api_calls": 0
 }
