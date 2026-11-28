@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "created": "2026-11-29T07:42:14.833459+08:00",
+  "created": "2026-11-29T07:57:15.639967+08:00",
   "datasets": [
     "ETTh1",
     "ETTh2",
@@ -10,7 +10,7 @@
     "Weather",
     "Electricity"
   ],
-  "published_runs": 405,
+  "published_runs": 420,
   "complete_settings": [
     [
       "ETTh1",
@@ -94,6 +94,10 @@
     ],
     [
       "Weather",
+      96
+    ],
+    [
+      "Weather",
       192
     ],
     [
@@ -121,18 +125,18 @@
       720
     ]
   ],
-  "observed_complete_runs": 418,
+  "observed_complete_runs": 420,
   "ablation_runs": 36,
   "source_artifacts_verified": true,
   "validation_best_epochs_verified": true,
   "selection_rule": "Only full five-model three-seed rows; no performance filtering.",
   "wins": {
-    "dlinear": 26,
-    "patchtst": 26,
-    "timemixer": 27,
-    "itransformer": 26
+    "dlinear": 27,
+    "patchtst": 27,
+    "timemixer": 28,
+    "itransformer": 27
   },
-  "best": 24,
+  "best": 25,
   "source_records": {
     "outputs/paper_completion_20261126/baseline/dlinear/H192/seed2024/complete.json": "4e19c64c24227698c3ca3daf9f771917c1d1e6ffee92cb8438dc7a1f002d46ce",
     "outputs/paper_completion_20261126/baseline/dlinear/H192/seed2025/complete.json": "7dbc512272e0d37f252e176973b8dd50aa45ab3afc4850d5e07d8cbc76c6adcc",
@@ -539,6 +543,8 @@
     "outputs/paper_seven_datasets_20261126/Weather/timemixer/H720/seed2024/complete.json": "6c7914f89d1cc77f440aff8c1519dbc7fa285d080b97b70625c6ebaa073b3d32",
     "outputs/paper_seven_datasets_20261126/Weather/timemixer/H720/seed2025/complete.json": "9c75ecf8e53e219b9f5713f1d9593c21c7edcab8037364292188226aed180514",
     "outputs/paper_seven_datasets_20261126/Weather/timemixer/H720/seed2026/complete.json": "db07041f725fb42c07bb02b8034588ff613790e6903920a8825a53809d839f91",
-    "outputs/paper_seven_datasets_20261126/Weather/timemixer/H96/seed2024/complete.json": "b38c3abed6c222f418bacd6cb0bc191679881a7429ae565dd868001dcefd6c99"
+    "outputs/paper_seven_datasets_20261126/Weather/timemixer/H96/seed2024/complete.json": "b38c3abed6c222f418bacd6cb0bc191679881a7429ae565dd868001dcefd6c99",
+    "outputs/paper_seven_datasets_20261126/Weather/timemixer/H96/seed2025/complete.json": "5d9a92481467424a7a044752d881d62b21e123fb90d41991e38a4e1ddb3699ac",
+    "outputs/paper_seven_datasets_20261126/Weather/timemixer/H96/seed2026/complete.json": "c9fe05bb03d07f346a5cf76fa7a53cfb45360e0d76cb98802339298a0bd3513e"
   }
 }
