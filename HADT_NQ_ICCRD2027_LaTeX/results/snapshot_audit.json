@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "created": "2026-11-29T05:41:05.733459+08:00",
+  "created": "2026-11-29T06:41:40.182110+08:00",
   "datasets": [
     "ETTh1",
     "ETTh2",
@@ -10,7 +10,7 @@
     "Weather",
     "Electricity"
   ],
-  "published_runs": 345,
+  "published_runs": 375,
   "complete_settings": [
     [
       "ETTh1",
@@ -78,11 +78,19 @@
     ],
     [
       "Traffic",
+      192
+    ],
+    [
+      "Traffic",
       336
     ],
     [
       "Traffic",
       720
+    ],
+    [
+      "Weather",
+      192
     ],
     [
       "Weather",
@@ -105,18 +113,18 @@
       720
     ]
   ],
-  "observed_complete_runs": 371,
+  "observed_complete_runs": 391,
   "ablation_runs": 36,
   "source_artifacts_verified": true,
   "validation_best_epochs_verified": true,
   "selection_rule": "Only full five-model three-seed rows; no performance filtering.",
   "wins": {
-    "dlinear": 22,
-    "patchtst": 23,
-    "timemixer": 23,
-    "itransformer": 22
+    "dlinear": 24,
+    "patchtst": 25,
+    "timemixer": 25,
+    "itransformer": 24
   },
-  "best": 21,
+  "best": 23,
   "source_records": {
     "outputs/paper_completion_20261126/baseline/dlinear/H192/seed2024/complete.json": "4e19c64c24227698c3ca3daf9f771917c1d1e6ffee92cb8438dc7a1f002d46ce",
     "outputs/paper_completion_20261126/baseline/dlinear/H192/seed2025/complete.json": "7dbc512272e0d37f252e176973b8dd50aa45ab3afc4850d5e07d8cbc76c6adcc",
@@ -355,6 +363,9 @@
     "outputs/paper_seven_datasets_20261126/Electricity/dlinear/H720/seed2024/complete.json": "e9422e061e34dab6ad986203872f10538e7b7d4483eb73463ad5b471487b39da",
     "outputs/paper_seven_datasets_20261126/Electricity/dlinear/H720/seed2025/complete.json": "4c9d37b38cf3e8479fe3f068120a38eba99ff88d66ea52e2b6fdc906c2fd94bd",
     "outputs/paper_seven_datasets_20261126/Electricity/dlinear/H720/seed2026/complete.json": "64283e58e47c5709357bc064600758dc13326676e9e38d598a73b007bac60d3e",
+    "outputs/paper_seven_datasets_20261126/Electricity/dlinear/H96/seed2024/complete.json": "f1b99e56355d7424980a6e766fee7ff2771b1fbb19a4ef21d862cde0e2293a72",
+    "outputs/paper_seven_datasets_20261126/Electricity/dlinear/H96/seed2025/complete.json": "440f08d9512287eb2457f96cb4d0366c464aafb66ac39921873a24aebd482b70",
+    "outputs/paper_seven_datasets_20261126/Electricity/dlinear/H96/seed2026/complete.json": "9f324a60e919e751a578757a469729fe8fa317f6943d42419d771da082496607",
     "outputs/paper_seven_datasets_20261126/Electricity/hadt/H192/seed2024/complete.json": "b2cb3465250737e61996df427354dda87a1ba5aa241425f6d7c1817f1ae7a655",
     "outputs/paper_seven_datasets_20261126/Electricity/hadt/H192/seed2025/complete.json": "78b01c71ed787b34ac48ab5c0cde2fae7ad79f6bd4e15d5011ebba3fd696615f",
     "outputs/paper_seven_datasets_20261126/Electricity/hadt/H192/seed2026/complete.json": "cb57ed1a34b7cc5e4ee967d06a6d4fdb002ca6803d57979100be40694b368249",
@@ -364,6 +375,9 @@
     "outputs/paper_seven_datasets_20261126/Electricity/hadt/H720/seed2024/complete.json": "c2b657271b8fca43d863da7d511fa9da60ff5b1decc340ccefdcab943e645914",
     "outputs/paper_seven_datasets_20261126/Electricity/hadt/H720/seed2025/complete.json": "024d0e97939bb7762ff11bd8682731e2b68c6a69572f995abe546c4cc4419138",
     "outputs/paper_seven_datasets_20261126/Electricity/hadt/H720/seed2026/complete.json": "9dafc07819ff06eb35dce694877f020a6a1cbcbdf027afaf701abd50661e07ab",
+    "outputs/paper_seven_datasets_20261126/Electricity/hadt/H96/seed2024/complete.json": "a63edd57ff0529c1bbc7fcb1f35306c88e890ab99f561aa5977aa79d22249078",
+    "outputs/paper_seven_datasets_20261126/Electricity/hadt/H96/seed2025/complete.json": "38bafba226997ee40fb8c6e15dd1d8628886b23a7a0b3d83c8838abf7dd9fa49",
+    "outputs/paper_seven_datasets_20261126/Electricity/hadt/H96/seed2026/complete.json": "1ea4560ffca96a7b88cfae2146faeb09d5b19eb5407e2a68e60b9a09fe1e9663",
     "outputs/paper_seven_datasets_20261126/Electricity/itransformer/H192/seed2024/complete.json": "d9acece17e582ce0c385511393b39dd310c5f1b6e438e51e4fca0a1f6b8924e0",
     "outputs/paper_seven_datasets_20261126/Electricity/itransformer/H192/seed2025/complete.json": "d34f6926c9ae001cfa8c5609d77e47b3f14b9f5a8217f0abfeca7e31bc2bfa02",
     "outputs/paper_seven_datasets_20261126/Electricity/itransformer/H192/seed2026/complete.json": "2d43a7df429df364ded024f7a295605903a05d8c3f41456962d1f030f74df81e",
@@ -373,6 +387,9 @@
     "outputs/paper_seven_datasets_20261126/Electricity/itransformer/H720/seed2024/complete.json": "e7d17f8e892b7ebd41b564ca0f002d20276c8af902cf24b0e89470fc19fbe1f2",
     "outputs/paper_seven_datasets_20261126/Electricity/itransformer/H720/seed2025/complete.json": "243692faf7ef7e65326364cbadbb26e933a13f44d0da12f9bbe27f6f22211ade",
     "outputs/paper_seven_datasets_20261126/Electricity/itransformer/H720/seed2026/complete.json": "1329cbd211923d6d91577c8f344b75d7fb28af8ebba3b685b497944dd0fa2b23",
+    "outputs/paper_seven_datasets_20261126/Electricity/itransformer/H96/seed2024/complete.json": "7e2de7c03fd8272206a91c0946a8daed25b80c77fbd5e3456875829f103256b0",
+    "outputs/paper_seven_datasets_20261126/Electricity/itransformer/H96/seed2025/complete.json": "d4f58df6b28215293c849d6ef987885861924aaeaf1cb1e6a32f5b12af110dae",
+    "outputs/paper_seven_datasets_20261126/Electricity/itransformer/H96/seed2026/complete.json": "e91b070de1a128e3cf9880d68a413549d63591740db3d8f5dacf0c3e5e2bcb25",
     "outputs/paper_seven_datasets_20261126/Electricity/patchtst/H192/seed2024/complete.json": "dcd5a6761909e94a0f4880ddc786dab2ae2d1cfe3bb7d61926c179889b3836e4",
     "outputs/paper_seven_datasets_20261126/Electricity/patchtst/H192/seed2025/complete.json": "669a6d7c1cffc9f89815a25fa075adcf6e5c33f9ce099ca54b6725654fb53486",
     "outputs/paper_seven_datasets_20261126/Electricity/patchtst/H192/seed2026/complete.json": "9e571d6171e98acc5e8cb7023ffd9cd49a8b8e38aca9804b0e244903b6fac947",
@@ -382,6 +399,7 @@
     "outputs/paper_seven_datasets_20261126/Electricity/patchtst/H720/seed2024/complete.json": "6c631ec6e47f165329118414029a0757419fcdb0267509b739d62dcbb45952ad",
     "outputs/paper_seven_datasets_20261126/Electricity/patchtst/H720/seed2025/complete.json": "68542a837479caae4f5f4c43c58ea4e4f9b72a23efa8e602fff2f98adcd312c5",
     "outputs/paper_seven_datasets_20261126/Electricity/patchtst/H720/seed2026/complete.json": "7ba4dcf24c8a4221b9070200d992fb91e9e4f66b0775a4f1fd7ab60862506976",
+    "outputs/paper_seven_datasets_20261126/Electricity/patchtst/H96/seed2024/complete.json": "c8c84a3d8d6e6a2a1a03ab484daedac2da1d3882d7ee066455a48553bc2747e6",
     "outputs/paper_seven_datasets_20261126/Electricity/timemixer/H192/seed2024/complete.json": "2bd2ccb4318c4c8ff41d04668d7a1ec46c25f821ae819a5593cc8b0b25273666",
     "outputs/paper_seven_datasets_20261126/Electricity/timemixer/H192/seed2025/complete.json": "7296067fe41fd9bdb6c15bf3de76fb86b3d059aa2a1afcd6ab89c7323c95d554",
     "outputs/paper_seven_datasets_20261126/Electricity/timemixer/H192/seed2026/complete.json": "fd86d2529eb683ebd307d14e991441a09edbf516b45acfab551356f4d1ee7b86",
@@ -423,6 +441,7 @@
     "outputs/paper_seven_datasets_20261126/Traffic/itransformer/H720/seed2026/complete.json": "d33c9d67e5810ddbeea11de213a145bfacc0afa6b8edae10a1b942c77927e92c",
     "outputs/paper_seven_datasets_20261126/Traffic/patchtst/H192/seed2024/complete.json": "2e3e53163dde0587689db0d304cf3c65b2fd51160215c3612a56864196b0beca",
     "outputs/paper_seven_datasets_20261126/Traffic/patchtst/H192/seed2025/complete.json": "339ee6f686d787838853ed30608cca689340b0e596cb95e92f6cb2cfea3bc5d3",
+    "outputs/paper_seven_datasets_20261126/Traffic/patchtst/H192/seed2026/complete.json": "66ce6e051206d5471ee94a54dcbf97e16b66607e01257c0da3dd4c01d17d6eed",
     "outputs/paper_seven_datasets_20261126/Traffic/patchtst/H336/seed2024/complete.json": "17963e276c54c879211d93d300bd05d75fbe325deb7ce6f39d7c12e8d982acd2",
     "outputs/paper_seven_datasets_20261126/Traffic/patchtst/H336/seed2025/complete.json": "fe1a4d554e6d032174b6dd97de06681996906d2b24571d432df5a299acc4824c",
     "outputs/paper_seven_datasets_20261126/Traffic/patchtst/H336/seed2026/complete.json": "437f9865f0e7e65f2dddfd1c9377c101563e2b39ab65c3edbe0c90c3262a3015",
@@ -443,6 +462,7 @@
     "outputs/paper_seven_datasets_20261126/Traffic/timemixer/H96/seed2026/complete.json": "af9ced5a0ec2d365b6905ebabd266c09ee3cdce4606fb93a8c22627602acd9c3",
     "outputs/paper_seven_datasets_20261126/Weather/dlinear/H192/seed2024/complete.json": "e0ee8fc8da04bccaa322b0c91cb29d9c35b567f45a3f79e84f591837885f78b1",
     "outputs/paper_seven_datasets_20261126/Weather/dlinear/H192/seed2025/complete.json": "5299ec3b8a63fb7a03e12cd088c1bd9d30850735fc31940eabab2838b9c3573b",
+    "outputs/paper_seven_datasets_20261126/Weather/dlinear/H192/seed2026/complete.json": "87f984ec981aeca49a048144b07334d4546e1ef7829c3814397c1913922450ee",
     "outputs/paper_seven_datasets_20261126/Weather/dlinear/H336/seed2024/complete.json": "e1e7ec1b06f40858823bb3ca1081ab1cff69e29590718f89061140b7e99cf24f",
     "outputs/paper_seven_datasets_20261126/Weather/dlinear/H336/seed2025/complete.json": "6f67eb381fdd2e89d57266cc7e8d84d48b59bcba953b622770b6c17b25cd798c",
     "outputs/paper_seven_datasets_20261126/Weather/dlinear/H336/seed2026/complete.json": "ab43e6cc670d490d8e6693b1c591c41e3fed427f4803b05a017ab7815ba0302e",
@@ -450,6 +470,8 @@
     "outputs/paper_seven_datasets_20261126/Weather/dlinear/H720/seed2025/complete.json": "f285fe5fe6ac3b137c01025ccd39a5891f9e30aa09c74945cfb93114e30a6ae1",
     "outputs/paper_seven_datasets_20261126/Weather/dlinear/H720/seed2026/complete.json": "a30ed61c489073ef2ba9b1d052ed94415dd1bdb5c44a2d24d7d7a55443020e49",
     "outputs/paper_seven_datasets_20261126/Weather/hadt/H192/seed2024/complete.json": "8b3c03755b52d70aeae1f8b2bf3f0271f219c053a325770239fcb1d74567e361",
+    "outputs/paper_seven_datasets_20261126/Weather/hadt/H192/seed2025/complete.json": "145e78b41e457989429731705a6c21b053781e7b8117eac30b11c3e988a1e2e5",
+    "outputs/paper_seven_datasets_20261126/Weather/hadt/H192/seed2026/complete.json": "9f1ec123d2f8a090007b3a36b19b839a699dee9ddcc622e61a4b05dd8bca1fa5",
     "outputs/paper_seven_datasets_20261126/Weather/hadt/H336/seed2024/complete.json": "56b5601fac178f4f2453fd45725ea742981ab321cab329b453673fc8af96661a",
     "outputs/paper_seven_datasets_20261126/Weather/hadt/H336/seed2025/complete.json": "686a99b79023a0bd551113cdb5dee66a15220c95469927b549d5f4cd29abe2e3",
     "outputs/paper_seven_datasets_20261126/Weather/hadt/H336/seed2026/complete.json": "5a8aca77de666c4b827138d803259216348e96c880fce074573649289037d455",
@@ -458,6 +480,7 @@
     "outputs/paper_seven_datasets_20261126/Weather/hadt/H720/seed2026/complete.json": "12111cc539eee7a8461cdb97f7507956355fc9b3b8b4f9f3113be1e94c1e7aa8",
     "outputs/paper_seven_datasets_20261126/Weather/itransformer/H192/seed2024/complete.json": "ee459a6d63fca7389061b4d11158891ec15073abbe901be63c1e654b3d52cb48",
     "outputs/paper_seven_datasets_20261126/Weather/itransformer/H192/seed2025/complete.json": "7942b3bd80db86b989b50dad2f115e70c11c80133493629e04fe21b6fd134e79",
+    "outputs/paper_seven_datasets_20261126/Weather/itransformer/H192/seed2026/complete.json": "c9e4c988261a7ea84162c189f39991687ae53fd5305f30f87920f8992f40e2d9",
     "outputs/paper_seven_datasets_20261126/Weather/itransformer/H336/seed2024/complete.json": "1083a71a91f7094f42b21132542f1feb21a31c198b5aba1ec658362683537459",
     "outputs/paper_seven_datasets_20261126/Weather/itransformer/H336/seed2025/complete.json": "5818acefac9d66cdaa380a6286ede88d066910559c5af6d776ed0c40c3a7b46c",
     "outputs/paper_seven_datasets_20261126/Weather/itransformer/H336/seed2026/complete.json": "8274ec1cfed196cd736c3f4df7f47c4b284d0cdbd6679ed2a71a61680964638a",
@@ -465,12 +488,17 @@
     "outputs/paper_seven_datasets_20261126/Weather/itransformer/H720/seed2025/complete.json": "7fb59b46cda2d0dec45ca2dd8f2c74db93a4fa9be0a025d8c935730fc70b4ab7",
     "outputs/paper_seven_datasets_20261126/Weather/itransformer/H720/seed2026/complete.json": "8d9ea1847ea4e6e11b4bb4f8a2e4acda0083d94b19834612620b553d56002cd2",
     "outputs/paper_seven_datasets_20261126/Weather/patchtst/H192/seed2024/complete.json": "017b0e874db7a6c3c010cfdb63d353926d2c1cb0999fe5c77a4c721b5b574f96",
+    "outputs/paper_seven_datasets_20261126/Weather/patchtst/H192/seed2025/complete.json": "ba5bdcda6eca49286ede70e191faa1e919b9bd5a0ef25d150b800e7af46ccbd0",
+    "outputs/paper_seven_datasets_20261126/Weather/patchtst/H192/seed2026/complete.json": "f701a05420f4396baab8f404121c8d4156bf7aba56edcb9cb1e2989a2edc3c21",
     "outputs/paper_seven_datasets_20261126/Weather/patchtst/H336/seed2024/complete.json": "99175521481a0b37e01d62acaacdfd1bea2d7a2276d950e2a511829746426d0d",
     "outputs/paper_seven_datasets_20261126/Weather/patchtst/H336/seed2025/complete.json": "98233829ce0407714c5d3611c07e09a3dd630c8bf243df88e30eff6d8e5839b5",
     "outputs/paper_seven_datasets_20261126/Weather/patchtst/H336/seed2026/complete.json": "7687c74b73e3525b6dd1bdf2f4885df09b4709c34a28ee7695fa9311eb95de70",
     "outputs/paper_seven_datasets_20261126/Weather/patchtst/H720/seed2024/complete.json": "33d26e389a1c6313815e035497a49db152908c63e518470d4440c6df895d68b2",
     "outputs/paper_seven_datasets_20261126/Weather/patchtst/H720/seed2025/complete.json": "3e27b062ff9c58edece7bc316bb1344cc41998d050db78c996bade872f4db7ac",
     "outputs/paper_seven_datasets_20261126/Weather/patchtst/H720/seed2026/complete.json": "debac3f741324d5f968d066144fc2cd578678eab792671bc1876e490e386b816",
+    "outputs/paper_seven_datasets_20261126/Weather/timemixer/H192/seed2024/complete.json": "67c596ebe40969647f9fe0d5cd8d49fcb434c7921bac357718e7c53a2c8792d2",
+    "outputs/paper_seven_datasets_20261126/Weather/timemixer/H192/seed2025/complete.json": "aa4df8146e8ef9a40bd1fcd15a1762bca89574d2ab3e37973e8da177adae53d1",
+    "outputs/paper_seven_datasets_20261126/Weather/timemixer/H192/seed2026/complete.json": "9b4fe648743693b2afc07a88c1eea3f3ebdcc2070fce18bf140f7c61ca84777c",
     "outputs/paper_seven_datasets_20261126/Weather/timemixer/H336/seed2024/complete.json": "aa80c630d17e0b0fa749bb0b33c4d1ac21a493b5bc93de38672eea6eb3e61ce4",
     "outputs/paper_seven_datasets_20261126/Weather/timemixer/H336/seed2025/complete.json": "34147daab4c8c9f52f6cfa2b69e22fcf9af2b4738669313612b31ac501b424a5",
     "outputs/paper_seven_datasets_20261126/Weather/timemixer/H336/seed2026/complete.json": "ecc445d3f7475ae999e80ad38a9406f5e7372a6379413de664bb2a4e9313cf65",
