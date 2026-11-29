@@ -134,6 +134,12 @@ def publish():
         unified.P=stage;unified.R=stage/'results'
         evidence.P=stage;evidence.R=stage/'results';evidence.F=stage/'figures'
         unified.main();evidence.main();unified.main()
+    point_root=ROOT/'outputs/median_point_evaluation_20261129'
+    point_complete=(point_root/'progress.json').exists() and read(point_root/'progress.json').get('status')=='complete'
+    if point_complete:
+        from scripts import publish_median_point_table as points
+        points.PAPER=stage;points.RESULTS=stage/'results'
+        points.main()
     for name in ('main','supplement'):
         env=os.environ.copy();env['TECTONIC_OFFLINE']='1'
         with (work/f'build_{name}.log').open('w') as log:
@@ -161,6 +167,7 @@ def publish():
     receipt.update(status='published',updated=datetime.now(ZoneInfo('Asia/Shanghai')).isoformat(),
         primary_published_runs=audit['published_runs'],complete_settings=len(audit['complete_settings']),best_count=audit['best'],
         reviewer_results_included=review_complete,followup_no_revin_runs=6 if followup_complete else 0,
+        median_point_evaluations=420 if point_complete else 0,
         introduction_unchanged=True,changed_files=changed,backup=str(work/'before'),
         pdf_sha256=sha256(PAPER/'main.pdf'))
     atomic_json(work/'receipt.json',receipt);atomic_json(OUT/'last_publication.json',receipt)

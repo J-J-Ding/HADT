@@ -1,5 +1,5 @@
 {
-  "last_check": "2026-11-29T09:39:28.384676+08:00",
+  "last_check": "2026-11-29T10:39:40.286625+08:00",
   "primary_completed": 420,
   "primary_total": 420,
   "reviewer_progress": {
@@ -41,17 +41,6 @@
     "max_main_pages": null,
     "followup_no_revin_runs": 6
   },
-  "next_hourly_check_epoch": 1795919968.3847034,
-  "model_api_calls": 0,
-  "editorial_revision": "2026-11-29T09:53:14.481068+08:00",
-  "manuscript_policy": {
-    "max_main_pages": null,
-    "reason": "User requested completeness first and explicitly suspended the 10-page limit on 2026-11-29.",
-    "template_changes_allowed": false
-  },
-  "followup_no_revin": {
-    "status": "complete",
-    "completed": 6,
-    "total": 6
-  }
+  "next_hourly_check_epoch": 1795923580.286628,
+  "model_api_calls": 0
 }
