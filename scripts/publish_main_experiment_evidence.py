@@ -28,11 +28,14 @@ def pm(row,key,d=5,scale=1,bold=False):
 
 
 def main():
-    ab=pd.read_csv(R/'completion_ablation_aggregates.csv').set_index(['variant','horizon'])
+    ab_frame=pd.read_csv(R/'completion_ablation_aggregates.csv')
+    if (R/'no_revin_aggregates.csv').exists():ab_frame=pd.concat([ab_frame,pd.read_csv(R/'no_revin_aggregates.csv')],ignore_index=True)
+    ab=ab_frame.set_index(['variant','horizon'])
     rev=pd.read_csv(R/'reviewer_aggregates.csv').set_index(['variant','horizon'])
-    assert len(ab)==14 and len(rev)==16
+    assert len(ab) in (14,16) and len(rev)==16
     labels={'full':'HDA-NQ (Ours)','fixed':'Fixed offsets','shared':'Shared embedding','dense':'Dense attention',
         'no_skip':'No correction','fixed_no_skip':'Fixed + no corr.','independent':'Independent head'}
+    if 'no_revin' in ab.index.get_level_values(0):labels['no_revin']='Without RevIN'
     rows=[]
     for n,label in labels.items():
         cells=[label]
@@ -63,20 +66,33 @@ def main():
     plt.rcParams.update({'font.family':'DejaVu Sans','font.size':8,'pdf.fonttype':42,'svg.fonttype':'none'})
     variants=list(labels)[1:];short=['Fixed','Shared','Dense','No correction','Fixed + no corr.','Independent']
     colors=['#3E7EA1','#69A49B','#A28BC0','#D48A56','#BBA74F','#8A9DAA']
+    if 'no_revin' in variants:short.append('Without RevIN');colors.append('#B56B84')
     fig,axes=plt.subplots(2,2,figsize=(7.15,4.1));plot_rows=[]
     for row,(metric,description) in enumerate([('delta_mae','First-difference MAE'),('jump_mae','Event MAE')]):
         for col,h in enumerate((96,720)):
             ax=axes[row,col];reference=ab.loc['full',h][metric+'_mean']
             means=[100*(ab.loc[n,h][metric+'_mean']/reference-1) for n in variants]
             spread=[100*ab.loc[n,h][metric+'_std']/reference for n in variants]
-            ax.barh(np.arange(6),means,xerr=spread,color=colors,alpha=.85,error_kw=dict(ecolor='#52636F',capsize=2,lw=.8))
-            ax.set(yticks=np.arange(6),yticklabels=short,title=f'({chr(97+row*2+col)}) {description}, H={h}',xlabel='Change from HDA-NQ (%)')
+            ax.barh(np.arange(len(variants)),means,xerr=spread,color=colors,alpha=.85,error_kw=dict(ecolor='#52636F',capsize=2,lw=.8))
+            ax.set(yticks=np.arange(len(variants)),yticklabels=short,title=f'({chr(97+row*2+col)}) {description}, H={h}',xlabel='Change from HDA-NQ (%)')
             ax.invert_yaxis();ax.axvline(0,color='#4D5C66',lw=.8);ax.grid(axis='x',alpha=.18);ax.set_axisbelow(True)
             ax.tick_params(labelsize=7);ax.title.set_fontsize(8)
             for n,mean,sd in zip(variants,means,spread):
                 plot_rows.append(dict(study='local_variation',horizon=h,variant=n,metric=metric,relative_mean_percent=mean,relative_sd_percent=sd,reference_mean=reference))
     fig.tight_layout()
     for ext in ('pdf','svg','png'):fig.savefig(F/f'main_local_ablation.{ext}',bbox_inches='tight',dpi=220)
+    plt.close(fig)
+    # Focused main-text panel; retain the complete four-panel figure in supplement.
+    reference=ab.loc['full',96]['jump_mae_mean']
+    means=[100*(ab.loc[n,96]['jump_mae_mean']/reference-1) for n in variants]
+    spread=[100*ab.loc[n,96]['jump_mae_std']/reference for n in variants]
+    fig,ax=plt.subplots(figsize=(3.35,2.65))
+    ax.barh(np.arange(len(variants)),means,xerr=spread,color=colors,alpha=.85,error_kw=dict(ecolor='#52636F',capsize=2,lw=.8))
+    ax.set(yticks=np.arange(len(variants)),yticklabels=short,title='Event MAE, H=96',xlabel='Change from HDA-NQ (%)')
+    ax.invert_yaxis();ax.axvline(0,color='#4D5C66',lw=.8);ax.grid(axis='x',alpha=.18);ax.set_axisbelow(True)
+    ax.tick_params(labelsize=6.5);ax.title.set_fontsize(7.5);ax.xaxis.label.set_fontsize(6.5)
+    fig.tight_layout()
+    for ext in ('pdf','svg','png'):fig.savefig(F/f'main_event_ablation96.{ext}',bbox_inches='tight',dpi=220)
     plt.close(fig)
     fig,axes=plt.subplots(1,2,figsize=(7.15,2.9))
     for ax,points,names,title,xlabel in [
@@ -99,7 +115,7 @@ def main():
         source_sha256={str(R/f):sha256(R/f) for f in ['completion_ablation_aggregates.csv','reviewer_aggregates.csv']},
         all_studied_horizons_reported=True,seeds_per_setting=3,
         plot_policy='Means and seed SD normalized by the corresponding full-model mean. Reference uncertainty is not propagated; plots are descriptive, not significance tests.',
-        component_variants=7,component_horizons=[96,720],sampling_K=[4,8,12],offset_bounds=[0,.5,1.5,3]))
+        component_variants=len(labels),component_horizons=[96,720],sampling_K=[4,8,12],offset_bounds=[0,.5,1.5,3]))
     print('Main-text ablation tables, local-effect plots and sensitivity plots generated from completed aggregates.')
 
 

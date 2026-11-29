@@ -120,11 +120,20 @@ def publish():
         from scripts.reviewer_publish_results import publish as publish_review
         assert publish_review(stage,ROOT/'outputs/reviewer_revision_20261128')
         p=stage/'sections/experiments.tex';s=p.read_text()
-        if r'\input{results/reviewer_summary}' not in s:s=s.replace(r'\subsection{Limitations}',r'\input{results/reviewer_summary}'+'\n\n'+r'\subsection{Limitations}')
+        if r'\input{results/reviewer_summary}' not in s and r'\input{sections/sensitivity}' not in s:
+            s=s.replace(r'\subsection{Limitations}',r'\input{results/reviewer_summary}'+'\n\n'+r'\subsection{Limitations}')
         p.write_text(s)
         p=stage/'supplement.tex';s=p.read_text()
         if r'\input{results/reviewer_supplement}' not in s:s=s.replace(r'\end{document}',r'\input{results/reviewer_supplement}'+'\n'+r'\end{document}')
         p.write_text(s)
+    followup_root=ROOT/'outputs/followup_no_revin_20261129'
+    followup_complete=(followup_root/'progress.json').exists() and read(followup_root/'progress.json').get('status')=='complete'
+    if followup_complete:
+        from scripts import publish_unified_ablation_table as unified
+        from scripts import publish_main_experiment_evidence as evidence
+        unified.P=stage;unified.R=stage/'results'
+        evidence.P=stage;evidence.R=stage/'results';evidence.F=stage/'figures'
+        unified.main();evidence.main();unified.main()
     for name in ('main','supplement'):
         env=os.environ.copy();env['TECTONIC_OFFLINE']='1'
         with (work/f'build_{name}.log').open('w') as log:
@@ -136,6 +145,9 @@ def publish():
     candidates=[stage/'main.tex',stage/'sections/experiments.tex',stage/'supplement.tex']
     candidates+=list((stage/'results').glob('*'))
     if review_complete:candidates+=list((stage/'figures').glob('reviewer_*'))
+    if followup_complete:
+        for pattern in ('main_local_ablation.*','main_event_ablation96.*','main_sampling_sensitivity.*'):
+            candidates+=list((stage/'figures').glob(pattern))
     for name in ('main','supplement'):
         candidates+=[stage/f'{name}{suffix}' for suffix in ('.pdf','.log','.aux','.bbl','.blg','.out') if (stage/f'{name}{suffix}').exists()]
     changed=[]
@@ -148,7 +160,8 @@ def publish():
         temp=target.with_name(target.name+'.hourly.tmp');shutil.copy2(source,temp);temp.replace(target);changed.append(str(rel))
     receipt.update(status='published',updated=datetime.now(ZoneInfo('Asia/Shanghai')).isoformat(),
         primary_published_runs=audit['published_runs'],complete_settings=len(audit['complete_settings']),best_count=audit['best'],
-        reviewer_results_included=review_complete,introduction_unchanged=True,changed_files=changed,backup=str(work/'before'),
+        reviewer_results_included=review_complete,followup_no_revin_runs=6 if followup_complete else 0,
+        introduction_unchanged=True,changed_files=changed,backup=str(work/'before'),
         pdf_sha256=sha256(PAPER/'main.pdf'))
     atomic_json(work/'receipt.json',receipt);atomic_json(OUT/'last_publication.json',receipt)
     shutil.rmtree(stage)

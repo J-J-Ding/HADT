@@ -17,7 +17,7 @@
     "bibliography_duplicate_keys": [],
     "bibliography_policy": "Preserve author edits; report duplicate keys without rewriting bibliography. Compilation and citation resolution must succeed.",
     "status": "published",
-    "updated": "2026-11-29T10:06:17.190417+08:00",
+    "updated": "2026-11-29T10:20:18.697477+08:00",
     "primary_published_runs": 420,
     "complete_settings": 28,
     "best_count": 25,
@@ -35,10 +35,11 @@
       "supplement.pdf"
     ],
     "backup": "/home/dingjunjie/PythonCode/Project2/1030TPF/outputs/paper_hourly_monitor/updates/20261129_093911/before",
-    "pdf_sha256": "ea7fc5d9d827050d7a012f915ee97aeea0f281340331f801d58d0148781ef13b",
-    "publication_mode": "complete_main_evidence_editorial_revision",
-    "validation": "HADT_NQ_ICCRD2027_LaTeX/results/main_complete_evidence_validation.json",
-    "max_main_pages": null
+    "pdf_sha256": "a797e6a3a0b19e0d86abc05a0f17fcd3bab15447afeba748f08b4b0edeba3ee9",
+    "publication_mode": "unified_ablation_editorial_revision",
+    "validation": "HADT_NQ_ICCRD2027_LaTeX/results/unified_ablation_revision_validation.json",
+    "max_main_pages": null,
+    "followup_no_revin_runs": 6
   },
   "next_hourly_check_epoch": 1795919968.3847034,
   "model_api_calls": 0,
@@ -47,5 +48,10 @@
     "max_main_pages": null,
     "reason": "User requested completeness first and explicitly suspended the 10-page limit on 2026-11-29.",
     "template_changes_allowed": false
+  },
+  "followup_no_revin": {
+    "status": "complete",
+    "completed": 6,
+    "total": 6
   }
 }

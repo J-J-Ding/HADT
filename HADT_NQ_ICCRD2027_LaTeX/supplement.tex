@@ -15,12 +15,22 @@ This supplement reports complete ETTh1 component experiments, seven-dataset inte
 \keywords{quantile forecasting, component analysis, reproducibility}
 \maketitle
 \section{Scope and Protocol}
-The component study uses ETTh1, history length 336, prediction lengths 96 and 720, and seeds 2024, 2025, and 2026. The six modified models are retrained independently at both lengths; full-model reference checkpoints are shared with the primary comparison. All use the same data split, training-only scaler, optimizer policy, and validation checkpoint selection as the final model. Each comparison changes only its named component.
+The component study uses ETTh1, history length 336, prediction lengths 96 and 720, and seeds 2024, 2025, and 2026. The seven component controls, including the newly retrained without-RevIN variant, are trained independently at both lengths; full-model reference checkpoints are shared with the primary comparison. All use the same data split, training-only scaler, optimizer policy, and validation checkpoint selection as the final model. Each comparison changes only its named component.
 
-The main text reports both studied prediction lengths and visualizes local-variation effects. Tables~\ref{tab:full-ablation} and \ref{tab:detail-ablation} retain complete absolute errors and crossing rates, including component changes that improve the longest-horizon loss. No uniform benefit across prediction lengths is implied.
+The main text reports both studied prediction lengths in its grouped table and focuses on the 96-step event-error panel. Tables~\ref{tab:full-ablation} and \ref{tab:detail-ablation} retain complete absolute errors and crossing rates, including component changes that improve the longest-horizon loss. No uniform benefit across prediction lengths is implied.
 
 \input{results/supplement_full_ablation}
 \input{results/supplement_detail_ablation}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.95\linewidth]{figures/main_local_ablation.pdf}
+\caption{Complete component effects on local-variation errors.}
+\Description{Four panels retain first-difference and event MAE results at both studied prediction lengths, including improvements after component removal.}
+\label{fig:complete-local-ablation}
+\end{figure}
+The main text focuses on the $H=96$ event-error panel after inspection. Figure~\ref{fig:complete-local-ablation} retains all four diagnostics. Negative changes indicate lower error than the full model; thus, the complete figure explicitly includes settings in which a component variant improves an individual metric. These effects do not establish a universal ranking among configurations.
+
 \section{Interpretation}
 \input{results/supplement_ablation_analysis}
 The fixed-reference and correction removals also form a two-by-two comparison. Contributions can interact with the correction branch and prediction length, so separate configuration changes should not be interpreted as additive causal effects. Independent-head results are reported with pinball and crossing rate; interval scores are omitted because unordered endpoints need not define valid central intervals.

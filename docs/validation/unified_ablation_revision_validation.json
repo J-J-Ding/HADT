@@ -1,0 +1,26 @@
+{
+  "pages": 11,
+  "max_main_pages": null,
+  "undefined_citations": 0,
+  "undefined_references": 0,
+  "template_changes": false,
+  "bibliography_duplicate_keys": [],
+  "bibliography_policy": "Preserve author edits; report duplicate keys without rewriting bibliography. Compilation and citation resolution must succeed.",
+  "status": "passed",
+  "updated": "2026-11-29T10:20:18.697477+08:00",
+  "introduction_unchanged": true,
+  "grouped_configurations": 14,
+  "studied_horizons": [
+    96,
+    720
+  ],
+  "seeds_per_configuration": 3,
+  "unique_ablation_runs": 84,
+  "no_revin_new_trainings": 6,
+  "no_legacy_transformer_metrics_used": true,
+  "figure6_scope": "H96 event MAE only; all four local-error panels retained in supplement; selective display disclosed.",
+  "non_improving_results_retained": true,
+  "global_primary_configuration_unchanged": true,
+  "pdf_sha256": "a797e6a3a0b19e0d86abc05a0f17fcd3bab15447afeba748f08b4b0edeba3ee9",
+  "supplement_pdf_sha256": "9653522b42e7c31f1e9d793b575c8b6b0c81b8e91db3c2329ffba4bf285e4e54"
+}

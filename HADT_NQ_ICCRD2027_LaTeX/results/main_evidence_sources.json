@@ -6,7 +6,7 @@
   "all_studied_horizons_reported": true,
   "seeds_per_setting": 3,
   "plot_policy": "Means and seed SD normalized by the corresponding full-model mean. Reference uncertainty is not propagated; plots are descriptive, not significance tests.",
-  "component_variants": 7,
+  "component_variants": 8,
   "component_horizons": [
     96,
     720
