@@ -104,4 +104,4 @@ All working configurations minimize mean pinball loss:
  e_{bhcq}&=Y_{bhc}-\widehat Q_{bhcq}.
  \end{aligned}
 \end{equation}
-No difference auxiliary loss or post-hoc calibration is used. With $K<N$, sampled attention scores and aggregation cost $O(BCHKD)$ rather than $O(BCHND)$ for dense historical attention. This comparison excludes projections, FFNs, the encoder, and the $O(BCLH)$ history correction. It therefore does not imply lower end-to-end latency; no hardware speedup claim is made.
+The primary model uses no difference auxiliary loss or post-hoc calibration. A separately trained calibration-regularized variant is examined in Section~\ref{subsec:sensitivity}. With $K<N$, sampled attention scores and aggregation cost $O(BCHKD)$ rather than $O(BCHND)$ for dense historical attention. This comparison excludes projections, FFNs, the encoder, and the $O(BCLH)$ history correction. It therefore does not imply lower end-to-end latency; no hardware speedup claim is made.

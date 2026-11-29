@@ -1,0 +1,17 @@
+\subsection{Sampling, Boundary, and Calibration Studies}
+\label{subsec:sensitivity}
+We conduct 36 additional formal trainings on ETTh1 at $H=96/720$ with three seeds, reusing the full-model and fixed-offset references. We vary $K\in\{4,8,12\}$ and the offset bound $a\in\{0,0.5,1.5,3\}$ one factor at a time. The full protocol, three-seed statistics, and sensitivity curves are provided in the supplement. Changing $K$ also changes the size of the offset projection, so this is a configuration study rather than a strictly equal-parameter comparison.
+
+At $H=96$, $K=8$ has mean pinball 0.12966, compared with 0.13010 for $K=4$ and 0.13015 for $K=12$. At $H=720$, $K=12$ is slightly better than $K=8$ (0.18630 versus 0.18683), with larger seed variability. Increasing the offset bound from 1.5 to 3 gives means of 0.12912 and 0.18564 at the two lengths. Thus, learned displacement is useful in the tested comparisons, but the validation-selected default is not the best setting in every subsequent test comparison. These post-selection diagnostics do not replace the frozen configuration in the seven-dataset table.
+
+For the boundary study, we move the reference grid from $[0,N-1]$ to $[0.5,N-1.5]$ while retaining clipping, $K=8$, and $a=1.5$. On the fixed diagnostic windows, boundary-hit rates fall from 15.95\% to 4.16\% at $H=96$ and from 15.07\% to 2.69\% at $H=720$. Mean pinball changes from 0.12966 to 0.12958 and from 0.18683 to 0.18575, respectively. The original endpoints are therefore not required for the lowest observed loss. This comparison changes the whole reference grid and does not isolate endpoint gradients from reference geometry.
+
+Finally, we train an ordered-head variant with $\mathcal L_{\mathrm{pinball}}+\lambda\mathcal L_{\mathrm{cal}}$, where
+\begin{equation}
+\begin{aligned}
+ \mathcal L_{\mathrm{cal}}&=\frac{1}{7C}\sum_{c,q}(\widehat c_{cq}-\tau_q)^2,\\
+ \widehat c_{cq}&=\operatorname{mean}_{b,h}\sigma\!\left(
+       \frac{\widehat Q_{bhcq}-Y_{bhc}}{T}\right).
+\end{aligned}
+\end{equation}
+Here $\sigma$ is the logistic function and $T=0.1$ in training-standardized units. Three eight-epoch validation pilots select $\lambda=1$ from $\{0.1,1,10\}$; this weight is frozen across both formal prediction lengths and all seeds. Checkpoints are still selected by validation pinball. At $H=96$, mean ACE decreases from 0.0335 to 0.0271, while pinball increases from 0.12966 to 0.12985 and PICP90 rises from 86.21\% to 87.49\%. At $H=720$, ACE increases from 0.0631 to 0.0648 and pinball from 0.18683 to 0.18760, although PICP90 rises slightly. The regularizer therefore gives a horizon-dependent calibration--accuracy tradeoff, not a uniform improvement. The primary model remains the unregularized, frozen HDA-NQ configuration.

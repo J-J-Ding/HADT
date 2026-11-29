@@ -9,7 +9,7 @@
 \begin{document}
 \title{HDA-NQ: Supplementary Component Results}
 \begin{abstract}
-This supplement reports the complete component experiments at both studied prediction lengths. It accompanies the focused 96-step long-term forecasting analysis in the main manuscript and retains the longer-horizon accuracy--detail tradeoffs.
+This supplement reports complete ETTh1 component experiments, seven-dataset interval statistics, and the additional sampling, boundary, and calibration studies. Both studied ablation lengths are retained, including settings that reveal accuracy--detail and calibration--accuracy tradeoffs.
 \end{abstract}
 \ccsdesc[500]{Computing methodologies~Machine learning}
 \keywords{quantile forecasting, component analysis, reproducibility}
@@ -27,7 +27,12 @@ The fixed-reference and correction removals also form a two-by-two comparison. C
 
 The accompanying results files contain the complete unrounded component statistics, including sample standard deviations.
 \section{Complete Interval Statistics}
-Table~\ref{tab:full-intervals} expands the compact coverage and interval-score comparison in the main manuscript. Only dataset--horizon settings with all five models and three seeds complete are included, matching the main comparison. The horizon sets are listed in the main interval table; these are averaged within each training seed before computing the three-seed mean and sample standard deviation.
+Table~\ref{tab:full-intervals} expands the compact coverage and interval-score comparison in the main manuscript. All seven datasets, five models, four prediction lengths, and three seeds are included. We first average the four prediction lengths within each training seed, then compute the three-seed mean and sample standard deviation.
 \input{results/supplement_external_intervals}
+\section{Additional Study Selection and Diagnostics}
+The calibration pilot temperature is fixed to 0.1. Among weights $\{0.1,1,10\}$, we first retain candidates whose validation pinball is at most 1.02 times the original ETTh1 $H=96$, seed-2024 reference. We choose the candidate with the lowest validation ACE, breaking ties by validation pinball and then smaller weight. The selected weight is 1; its validation pinball is 0.11660 versus 0.11582 for the reference. Weight 10 has lower validation ACE but fails the pinball tolerance. The selected weight is frozen across all six formal calibration runs, and no test score enters selection.
+
+Boundary-hit rate counts positions within $10^{-6}$ of either endpoint on the first, middle, and last test windows. Distinct sampling neighborhoods count different $\lfloor p\rfloor$ values per head and future step. Normalized entropy divides sampled-attention entropy by $\log K$. These are fixed-window diagnostics rather than population estimates or causal attribution. The interior grid also changes reference spacing, so its comparison does not isolate the effect of endpoint gradients.
+
 \input{results/reviewer_supplement}
 \end{document}

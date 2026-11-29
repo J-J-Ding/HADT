@@ -3,7 +3,7 @@
 
 \subsection{Datasets and Evaluation Protocol}
 \input{results/completion_scope}
-All reported comparisons use $L=336$ and independently trained models for the reported $H\in\{96,192,336,720\}$. Forecasts are not obtained by truncating a longer prediction. ETT originates from the benchmark of Zhou et al.~\cite{zhou2021informer}; hourly and 15-minute observations have different physical forecast durations. All reported settings are long-term forecasting tasks.
+All primary comparisons use $L=336$ and independently trained models for $H\in\{96,192,336,720\}$. Forecasts are not obtained by truncating a longer prediction. ETT originates from the benchmark of Zhou et al.~\cite{zhou2021informer}; ETTh observations are hourly and ETTm observations are sampled every 15 minutes. Traffic and Electricity are hourly, while Weather is sampled every 10 minutes. Their physical forecast durations therefore differ. All reported settings are long-term forecasting tasks.
 
 \input{results/completion_dataset_table}
 
@@ -24,7 +24,7 @@ The final-structure removals retain HDA-NQ settings apart from the specified com
 Each variant is retrained on ETTh1 at $H=96$ and $720$ with three seeds. The shared-query variant can still vary across steps through the direct correction; identical entire-model predictions are not implied. Independent outputs are evaluated with pinball and crossing rate; unordered endpoints are not reported as valid central intervals.
 
 \subsection{Training and Validation Selection}
-Training uses PyTorch 2.7.1, CUDA 12.8, and NVIDIA RTX 5090 GPUs in the \texttt{djjTF} environment. AdamW~\cite{loshchilov2019adamw} minimizes pinball loss, with gradient clipping at 1.0, at most 30 epochs on ETT and 10 epochs on Traffic, Weather, and Electricity, validation early-stopping patience 7, and a plateau learning-rate scheduler with patience 2 and factor 0.5. The minimum-validation checkpoint is saved and reloaded before testing. Seeds are 2024, 2025, and 2026; summaries report their mean and sample standard deviation.
+Training uses PyTorch 2.7.1, CUDA 12.8, and NVIDIA RTX 5090 GPUs. AdamW~\cite{loshchilov2019adamw} minimizes pinball loss, with gradient clipping at 1.0, at most 30 epochs on ETT and 10 epochs on Traffic, Weather, and Electricity, validation early-stopping patience 7, and a plateau learning-rate scheduler with patience 2 and factor 0.5. The minimum-validation checkpoint is saved and reloaded before testing. Seeds are 2024, 2025, and 2026; summaries report their mean and sample standard deviation.
 
 HDA-NQ uses batch size 32, learning rate $3\times10^{-4}$, weight decay $10^{-3}$, encoder dropout 0.2, and correction dropout 0.1. Its selection used twelve six-epoch history pilots over $L\in\{96,336,512\}$, followed by 18 candidates at four horizons and three-seed confirmation of four shortlisted configurations. History was fixed globally to 336 before final comparisons. Screening combined validation pinball, first-difference error, and event error using fixed relative weights 0.7/0.2/0.1; the confirmed accuracy choice minimized mean validation pinball. The final uniform configuration was frozen before its tests. Per-horizon alternative selections are not combined into the reported HDA-NQ results.
 
@@ -40,30 +40,31 @@ Pinball loss in training-standardized units is the principal metric. We report e
 \end{equation}
 Here $1-\alpha$ is nominal coverage, and $R_c$ is the training range, set to 1 when constant. This is the normalized Winkler score~\cite{winkler1972decision}; smaller is preferable. Coverage is assessed against the nominal level, rather than maximized.
 
-For the ETTh1 detail analysis, $\Delta$MAE compares consecutive forecast-median differences with target differences within the future window. Event MAE evaluates the median at steps whose absolute target change exceeds that variable's training-prefix 95th percentile. The first history-to-future boundary is excluded from difference metrics. These diagnostics do not reward reproducing unpredictable noise. Crossing rate counts variable--step forecasts with any adjacent quantile reversal.
+For the ETTh1 detail analysis, $\Delta$MAE compares consecutive forecast-median differences with target differences within the future window. Event MAE evaluates the median at steps whose absolute target change exceeds that variable's training-prefix 95th percentile. The first history-to-future boundary is excluded from difference metrics. These diagnostics do not reward reproducing unpredictable noise. Crossing rate counts variable--step forecasts with any adjacent quantile reversal. The additional calibration study reports quantile calibration error (ACE): for each variable and quantile, we compute the absolute difference between the empirical fraction $\Pr_{\mathrm{test}}(Y\leq\widehat Q_{\tau})$ and $\tau$, then average over variables and the seven quantiles. Each empirical fraction pools all eligible windows and future steps; it does not establish conditional or simultaneous coverage.
 
-\subsection{Completed Backbone Comparisons}
+\subsection{Seven-Dataset Backbone Comparisons}
 \input{results/revised_external}
 \input{results/revised_external_intervals}
 \input{results/completion_comparison_analysis}
-The common output constraint removes quantile crossing as a distinguishing factor in this comparison. Differences reflect each end-to-end adaptation under the stated budget. Point-backbone normalization and architecture defaults are retained; the experiment does not reproduce the original papers' point-forecasting leaderboards. The scalar-to-quantile adaptation is an explicit scope limitation when interpreting relative accuracy.
+\input{sections/dataset_results}
+The common output constraint removes quantile crossing as a distinguishing factor in this comparison. Differences reflect each end-to-end adaptation under the stated budget. Point-backbone normalization and architecture defaults are retained; the experiment does not reproduce the original papers' point-forecasting leaderboards. The scalar-to-quantile adaptation limits how directly these results transfer to other probabilistic adaptations of the same backbones.
 
 \subsection{Component Contributions}
 \input{results/revised_final_ablation}
 \input{results/completion_ablation_analysis}
-The fixed-offset comparison tests learned displacement while retaining sparse attention. The full/fixed/no-correction/combined comparison distinguishes displacement from the direct history route. The dense variant tests the choice of sampled rather than all-token retrieval, while the shared embedding tests decoder lead-time identity. Component conclusions are restricted to these retrained settings and should not be generalized solely from attention images.
+The fixed-offset comparison tests learned displacement while retaining sparse attention. The full/fixed/no-correction/combined comparison distinguishes displacement from the direct history route. The dense variant tests the choice of sampled rather than all-token retrieval, while the shared embedding tests decoder lead-time identity. Removing the correction increases first-difference error at both studied lengths, but can slightly improve 720-step pinball; its contribution is therefore metric-dependent. Component conclusions are restricted to these retrained settings and should not be generalized solely from attention images.
 
 \input{sections/complexity}
 
 \subsection{Prediction and Calibration Analysis}
-\begin{figure}[t]
+\begin{figure*}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/dataset_forecasts.pdf}
-\caption{Example forecasts and 90\% prediction intervals on the four ETT datasets.}
-\Description{Four panels show observed values, predicted medians, and 90 percent intervals for one complete forecast on each ETT dataset.}
+\includegraphics[width=\textwidth]{figures/combined_dataset_forecasts.pdf}
+\caption{Example forecasts and 90\% prediction intervals on seven datasets.}
+\Description{Seven panels in two rows compare observed values, predicted medians, and intervals: four ETT datasets above Traffic, Weather, and Electricity.}
 \label{fig:forecasts}
-\end{figure}
-Figure~\ref{fig:forecasts} shows one favorable example per ETT dataset at seed 2024, using $H=96$ on ETTh2 and $H=336$ elsewhere. Within each dataset, we select the highest within-window $R^2$ among seven variables and 21 uniformly spaced test windows. The horizon choices follow qualitative inspection, rather than a matched-horizon comparison. Complete forecasts and 90\% intervals are plotted in original units without smoothing. These selected examples illustrate attainable fit rather than population-average performance and complement the full-test metrics.
+\end{figure*}
+Figure~\ref{fig:forecasts} shows one favorable example per dataset at seed 2024, using $H=96$ on ETTh2, Traffic, Weather, and Electricity and $H=336$ on ETTh1, ETTm1, and ETTm2. Within each dataset, we select the highest within-window $R^2$ over 21 uniformly spaced test origins and all eligible variables. For the non-ETT datasets, windows with standard deviation below 1\% of the variable's training standard deviation are excluded. The prediction lengths are chosen after qualitative inspection, rather than for a matched-horizon comparison. Complete forecasts and 90\% intervals are shown in original units without smoothing. Candidate pools differ with the number of variables, so these selected examples illustrate attainable fit rather than population-average accuracy and complement the full-test metrics.
 
 \begin{figure}[t]
 \centering
@@ -83,9 +84,9 @@ Figure~\ref{fig:calibration} compares empirical coverage with nominal 50\%, 80\%
 \end{figure}
 Figure~\ref{fig:diagnostics}(a) shows interpolated attention mass averaged over eight heads for a fixed high-fit ETTh1 HUFL case at $H=96$, selected from a separate first/middle/last-window diagnostic set. Each sampled weight is distributed to its two interpolation neighbors, so each future-step row sums to one after head averaging. Panel (b) reports normalized head entropy averaged over three fixed windows, seven variables, future steps, and three seeds. These diagnostics describe retrieval behavior rather than causal feature attribution or full-test population performance; retrained component comparisons assess forecast contribution.
 
-\input{results/reviewer_summary}
+\input{sections/sensitivity}
 
 \subsection{Limitations}
-\input{results/completion_limitations} The final-structure ablations are restricted to ETTh1; their conclusions are not automatically transferable to every dataset. Three seeds describe limited training variability, not statistical significance. Short validation screens can miss slower configurations, and repeated validation use introduces selection optimism. Models have different capacities and tuning histories, and the dataset-specific epoch caps do not establish convergence.
+\input{results/completion_limitations} The component, sampling, boundary, and calibration studies are restricted to ETTh1; their conclusions are not automatically transferable to every dataset. Three seeds describe limited training variability, not statistical significance. Short validation screens can miss slower configurations, and repeated validation use introduces selection optimism. Models have different capacities and tuning histories, and the dataset-specific epoch caps do not establish convergence.
 
 Independent variable processing can miss cross-variable predictive information. Positive gaps exclude exact quantile ties in real arithmetic, and seven marginal quantiles do not define a joint distribution. Undercoverage, especially at long horizons, and imperfect extreme-change prediction remain unresolved. We make no end-to-end efficiency claim from asymptotic sampling cost or shared-GPU training times.

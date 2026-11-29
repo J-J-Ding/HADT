@@ -36,9 +36,9 @@ def format_tables(runs_path, aggregates_path):
                 cells.append('$'+bold(value,win)+'$')
             rows.append(' & '.join(cells)+r' \\')
     rows.extend([r'\midrule',' & '.join([r'\multicolumn{2}{l}{\textbf{1st Count}}',*[str(counts[m]) for m in MODELS]])+r' \\'])
-    write_table('revised_external.tex','Completed common-head comparisons: test pinball mean $\\pm$ sample SD over three seeds, with $L=336$. '
+    write_table('revised_external.tex','Common-head comparisons: test pinball mean $\\pm$ sample SD over three seeds, with $L=336$. '
                 'Every row contains all five models and three seeds. Bold marks the lowest mean; 1st Count counts wins using unrounded means, including ties. '
-                'Settings are included by completion, not performance.',
+                +('All seven datasets and four prediction lengths are included.' if len(runs)==420 else 'Settings are included by completion, not performance.'),
                 'tab:external',['Dataset','$H$',*MODELS.values()],rows,'llrrrrr')
     rows=[];coverage_counts={m:0 for m in MODELS};score_counts={m:0 for m in MODELS}
     intervalstats=[]

@@ -1,5 +1,5 @@
 \section{Additional Sampling and Calibration Studies}
-All settings use the final ETTh1 configuration, $L=336$, $H=96/720$, and three seeds. Sampling count and offset range are varied one at a time. The interior grid spans $[0.5,N-1.5]$ rather than $[0,N-1]$. Each modified configuration is retrained; full and fixed-offset reference models are reused. Boundary diagnostics average the same first, middle, and last test windows over all variables, steps, heads, and seeds.
+All settings use the final ETTh1 configuration, $L=336$, $H=96/720$, and three seeds. Sampling count and offset range are varied one at a time. The interior grid spans $[0.5,N-1.5]$ rather than $[0,N-1]$. Each modified configuration is retrained; full and fixed-offset reference models are reused. Boundary diagnostics average the same first, middle, and last test windows over all variables, steps, heads, and seeds. Bold marks the lowest mean pinball; boundary rates are behavioral diagnostics rather than an optimization objective.
 \begin{table}[htbp]
 \centering\small
 \caption{Sampling and boundary comparisons.}
@@ -13,12 +13,12 @@ Fixed offsets & $0.13461\pm0.00147$ & $25.00\pm0.00$ & $0.18842\pm0.00098$ & $25
 K=4 & $0.13010\pm0.00060$ & $33.17\pm2.06$ & $0.18876\pm0.00118$ & $29.24\pm1.57$ \\
 K=12 & $0.13015\pm0.00126$ & $10.52\pm0.47$ & $0.18630\pm0.00329$ & $10.06\pm0.42$ \\
 Offset=0.5 & $0.13117\pm0.00071$ & $14.62\pm0.34$ & $0.18827\pm0.00083$ & $14.36\pm0.35$ \\
-Offset=3 & $0.12912\pm0.00050$ & $16.53\pm1.08$ & $0.18564\pm0.00109$ & $16.07\pm0.23$ \\
+Offset=3 & $\boldsymbol{0.12912\pm0.00050}$ & $16.53\pm1.08$ & $\boldsymbol{0.18564\pm0.00109}$ & $16.07\pm0.23$ \\
 Interior grid & $0.12958\pm0.00063$ & $4.16\pm0.16$ & $0.18575\pm0.00067$ & $2.69\pm0.22$ \\
 \bottomrule
 \end{tabular*}
 \end{table}
-The calibration regularizer uses $\operatorname{mean}_{c,q}(\widehat c_{cq}-\tau_q)^2$, where $\widehat c_{cq}=\operatorname{mean}_{b,h}\sigma((\widehat Q_{bhcq}-Y_{bhc})/0.1)$. The weight $\lambda=1$ is selected only on ETTh1 $H=96$, seed 2024 validation, from three eight-epoch pilots, then frozen across both formal horizons and all seeds. Validation pinball selects checkpoints in every run. ACE uses hard-threshold quantile coverage averaged separately over variables and quantiles; it is a marginal diagnostic, not a conditional coverage guarantee.
+The calibration regularizer uses $\operatorname{mean}_{c,q}(\widehat c_{cq}-\tau_q)^2$, where $\widehat c_{cq}=\operatorname{mean}_{b,h}\sigma((\widehat Q_{bhcq}-Y_{bhc})/0.1)$. The weight $\lambda=1$ is selected only on ETTh1 $H=96$, seed 2024 validation, from three eight-epoch pilots, then frozen across both formal horizons and all seeds. Validation pinball selects checkpoints in every run. ACE uses hard-threshold quantile coverage averaged separately over variables and quantiles; it is a marginal diagnostic, not a conditional coverage guarantee. Bold denotes lower pinball, ACE, or interval score, and coverage closest to 90 percent. Width alone is not ranked.
 \begin{table}[htbp]
 \centering\small
 \caption{Calibration-loss comparison.}
@@ -27,10 +27,10 @@ The calibration regularizer uses $\operatorname{mean}_{c,q}(\widehat c_{cq}-\tau
 \toprule
 $H$ & Variant & Pinball & ACE & PICP90 (\%) & PINAW90 & Norm. IS90 \\
 \midrule
-96 & HDA-NQ (Ours) & $0.12966\pm0.00018$ & $0.0335\pm0.0023$ & $86.21\pm1.10$ & $0.2532\pm0.0083$ & $0.3669\pm0.0014$ \\
-96 & Calibration loss & $0.12985\pm0.00038$ & $0.0271\pm0.0047$ & $87.49\pm1.87$ & $0.2610\pm0.0149$ & $0.3699\pm0.0040$ \\
-720 & HDA-NQ (Ours) & $0.18683\pm0.00068$ & $0.0631\pm0.0019$ & $82.97\pm1.06$ & $0.3564\pm0.0065$ & $0.5514\pm0.0011$ \\
-720 & Calibration loss & $0.18760\pm0.00139$ & $0.0648\pm0.0037$ & $83.39\pm0.97$ & $0.3601\pm0.0115$ & $0.5576\pm0.0103$ \\
+96 & HDA-NQ (Ours) & $\boldsymbol{0.12966\pm0.00018}$ & $0.0335\pm0.0023$ & $86.21\pm1.10$ & $0.2532\pm0.0083$ & $\boldsymbol{0.3669\pm0.0014}$ \\
+96 & Calibration loss & $0.12985\pm0.00038$ & $\boldsymbol{0.0271\pm0.0047}$ & $\boldsymbol{87.49\pm1.87}$ & $0.2610\pm0.0149$ & $0.3699\pm0.0040$ \\
+720 & HDA-NQ (Ours) & $\boldsymbol{0.18683\pm0.00068}$ & $\boldsymbol{0.0631\pm0.0019}$ & $82.97\pm1.06$ & $0.3564\pm0.0065$ & $\boldsymbol{0.5514\pm0.0011}$ \\
+720 & Calibration loss & $0.18760\pm0.00139$ & $0.0648\pm0.0037$ & $\boldsymbol{83.39\pm0.97}$ & $0.3601\pm0.0115$ & $0.5576\pm0.0103$ \\
 \bottomrule
 \end{tabular*}
 \end{table}

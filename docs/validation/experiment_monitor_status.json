@@ -10,21 +10,14 @@
     "reused_diagnostics_completed": 12
   },
   "last_publication": {
-    "pages": 8,
+    "pages": 9,
     "undefined_citations": 0,
     "undefined_references": 0,
     "template_changes": false,
-    "bibliography_duplicate_keys": [
-      "cannon2018noncrossing",
-      "gneiting2007scoring",
-      "kim2022revin",
-      "vaswani2017attention",
-      "winkler1972decision",
-      "zhu2021deformable"
-    ],
+    "bibliography_duplicate_keys": [],
     "bibliography_policy": "Preserve author edits; report duplicate keys without rewriting bibliography. Compilation and citation resolution must succeed.",
     "status": "published",
-    "updated": "2026-11-29T09:39:28.264846+08:00",
+    "updated": "2026-11-29T09:53:14.481068+08:00",
     "primary_published_runs": 420,
     "complete_settings": 28,
     "best_count": 25,
@@ -42,8 +35,11 @@
       "supplement.pdf"
     ],
     "backup": "/home/dingjunjie/PythonCode/Project2/1030TPF/outputs/paper_hourly_monitor/updates/20261129_093911/before",
-    "pdf_sha256": "1766d45423874edcb74f39faf0c210c7ca16ee24826df784bc03b76aef089f35"
+    "pdf_sha256": "e8a2fa6d249c7c48e4cf17c0fff69371a09846b4a83b43da22e7689860639bc9",
+    "publication_mode": "full_results_editorial_revision",
+    "validation": "HADT_NQ_ICCRD2027_LaTeX/results/full_results_revision_validation.json"
   },
   "next_hourly_check_epoch": 1795919968.3847034,
-  "model_api_calls": 0
+  "model_api_calls": 0,
+  "editorial_revision": "2026-11-29T09:53:14.481068+08:00"
 }

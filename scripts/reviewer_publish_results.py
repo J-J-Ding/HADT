@@ -31,7 +31,9 @@ def publish(paper,root):
             assert len(f)==3 and set(f.seed)=={2024,2025,2026}
             stats[n,h]={k+s:float(f[k].mean() if s=='_mean' else f[k].std(ddof=1))
                 for k in f.select_dtypes(include='number') if k not in ('horizon','seed') for s in ('_mean','_std')}
-    def pm(g,k,d=5,scale=1):return '$'+f'{g[k+"_mean"]*scale:.{d}f}'+r'\pm'+f'{g[k+"_std"]*scale:.{d}f}'+'$'
+    def pm(g,k,d=5,scale=1,mark=False):
+        value=f'{g[k+"_mean"]*scale:.{d}f}'+r'\pm'+f'{g[k+"_std"]*scale:.{d}f}'
+        return '$'+(r'\boldsymbol{'+value+'}' if mark else value)+'$'
     def table(caption,label,header,body,alignment):
         return '\n'.join([r'\begin{table}[htbp]',r'\centering\small',r'\caption{'+caption+'}',r'\label{'+label+'}',
             r'\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}'+alignment+'@{}}',r'\toprule',
@@ -39,24 +41,29 @@ def publish(paper,root):
     body=[]
     for n,label in variants.items():
         if n=='calibration':continue
-        body.append(' & '.join([label,*[v for h in (96,720) for v in [pm(stats[n,h],'QuantileLoss_standardized'),pm(stats[n,h],'boundary_rate',2,100)]]])+r' \\')
+        body.append(' & '.join([label,*[v for h in (96,720) for v in [
+            pm(stats[n,h],'QuantileLoss_standardized',mark=stats[n,h]['QuantileLoss_standardized_mean']==min(stats[v,h]['QuantileLoss_standardized_mean'] for v in variants if v!='calibration')),
+            pm(stats[n,h],'boundary_rate',2,100)]]])+r' \\')
     tex=r'\section{Additional Sampling and Calibration Studies}'+'\n'
     tex+=('All settings use the final ETTh1 configuration, $L=336$, $H=96/720$, and three seeds. '
         'Sampling count and offset range are varied one at a time. The interior grid spans $[0.5,N-1.5]$ rather than $[0,N-1]$. '
-        'Each modified configuration is retrained; full and fixed-offset reference models are reused. Boundary diagnostics average the same first, middle, and last test windows over all variables, steps, heads, and seeds.\n')
+        'Each modified configuration is retrained; full and fixed-offset reference models are reused. Boundary diagnostics average the same first, middle, and last test windows over all variables, steps, heads, and seeds. Bold marks the lowest mean pinball; boundary rates are behavioral diagnostics rather than an optimization objective.\n')
     tex+=table('Sampling and boundary comparisons.','tab:reviewer-sampling',
         ['Variant','Pinball 96',r'Boundary 96 (\%)','Pinball 720',r'Boundary 720 (\%)'],body,'lrrrr')
     body=[]
     for h in (96,720):
         for n in ('full','calibration'):
-            g=stats[n,h];body.append(' & '.join([str(h),variants[n],pm(g,'QuantileLoss_standardized'),pm(g,'ACE',4),
-                pm(g,'PICP90',2,100),pm(g,'PINAW90',4),pm(g,'NormalizedWinkler90',4)])+r' \\')
+            g=stats[n,h]
+            best=lambda key:g[key+'_mean']==min(stats[v,h][key+'_mean'] for v in ('full','calibration'))
+            closest=abs(g['PICP90_mean']-.9)==min(abs(stats[v,h]['PICP90_mean']-.9) for v in ('full','calibration'))
+            body.append(' & '.join([str(h),variants[n],pm(g,'QuantileLoss_standardized',mark=best('QuantileLoss_standardized')),pm(g,'ACE',4,mark=best('ACE')),
+                pm(g,'PICP90',2,100,mark=closest),pm(g,'PINAW90',4),pm(g,'NormalizedWinkler90',4,mark=best('NormalizedWinkler90'))])+r' \\')
     selection=json.loads((root/'selection.json').read_text());weight=selection['weight']
     tex+=('The calibration regularizer uses $\\operatorname{mean}_{c,q}(\\widehat c_{cq}-\\tau_q)^2$, '
         'where $\\widehat c_{cq}=\\operatorname{mean}_{b,h}\\sigma((\\widehat Q_{bhcq}-Y_{bhc})/0.1)$. '
         f'The weight $\\lambda={weight:g}$ is selected only on ETTh1 $H=96$, seed 2024 validation, from three eight-epoch pilots, '
         'then frozen across both formal horizons and all seeds. Validation pinball selects checkpoints in every run. '
-        'ACE uses hard-threshold quantile coverage averaged separately over variables and quantiles; it is a marginal diagnostic, not a conditional coverage guarantee.\n')
+        'ACE uses hard-threshold quantile coverage averaged separately over variables and quantiles; it is a marginal diagnostic, not a conditional coverage guarantee. Bold denotes lower pinball, ACE, or interval score, and coverage closest to 90 percent. Width alone is not ranked.\n')
     if not selection['pinball_constraint_satisfied']:
         tex+='No pilot met the predeclared two-percent validation-pinball tolerance; the chosen weight is therefore reported as a calibration--accuracy tradeoff diagnostic.\n'
     tex+=table('Calibration-loss comparison.','tab:reviewer-calibration',
