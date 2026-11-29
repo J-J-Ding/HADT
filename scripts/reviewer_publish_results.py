@@ -18,8 +18,9 @@ def publish(paper,root):
         for f,digest in r['artifacts'].items():assert sha256(run/f)==digest
         for f,digest in r.get('external_artifacts',{}).items():assert sha256(f)==digest
         if j['phase']=='validation_pilot':continue
-        rows.append(dict(variant=j['variant'],horizon=j['horizon'],seed=j['seed'],run=str(run),
-            **r['metrics'],**r['details'],**{k:v for k,v in r['diagnostics'].items() if isinstance(v,(int,float))}))
+        metrics={**r['details'],**r['metrics'],
+            **{k:v for k,v in r['diagnostics'].items() if isinstance(v,(int,float))}}
+        rows.append(dict(variant=j['variant'],horizon=j['horizon'],seed=j['seed'],run=str(run),**metrics))
     frame=pd.DataFrame(rows);assert len(frame)==48
     variants={'full':'HDA-NQ (Ours)','fixed':'Fixed offsets','points_4':'K=4','points_12':'K=12',
         'offset_0p5':'Offset=0.5','offset_3':'Offset=3','interior_grid':'Interior grid','calibration':'Calibration loss'}
