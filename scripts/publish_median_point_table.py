@@ -106,6 +106,7 @@ def main():
                 'Bold and 1st Count use unrounded dataset means separately for each metric. '
                 'Column labels abbreviate the same common-head NQ adaptations as Table~\\ref{tab:external}; iTrans. denotes iTransformer-NQ. '
                 f'HDA-NQ has the lowest horizon-averaged MAE on {wins[0]} of seven datasets and RMSE on {wins[1]} of seven datasets. '
+                'The point-error ranking differs from the multi-quantile ranking; lower pinball does not imply uniformly lower median errors. '
                 'These point-error results complement the probabilistic scores and do not establish performance of the original point-only baselines. '
                 'The supplementary point-error table retains all 28 dataset--horizon settings and three-seed variability.\n')
     (RESULTS / 'median_point_analysis.tex').write_text(analysis)

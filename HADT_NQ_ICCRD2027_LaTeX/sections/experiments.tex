@@ -43,12 +43,18 @@ Here $1-\alpha$ is nominal coverage, and $R_c$ is the training range, set to 1 w
 
 For the ETTh1 detail analysis, $\Delta$MAE compares consecutive forecast-median differences with target differences within the future window. Event MAE evaluates the median at steps whose absolute target change exceeds that variable's training-prefix 95th percentile. The first history-to-future boundary is excluded from difference metrics. These diagnostics do not reward reproducing unpredictable noise. Crossing rate counts variable--step forecasts with any adjacent quantile reversal. The additional calibration study reports quantile calibration error (ACE): for each variable and quantile, we compute the absolute difference between the empirical fraction $\Pr_{\mathrm{test}}(Y\leq\widehat Q_{\tau})$ and $\tau$, then average over variables and the seven quantiles. Each empirical fraction pools all eligible windows and future steps; it does not establish conditional or simultaneous coverage.
 
+We additionally evaluate the predictive median as a point forecast using MAE and RMSE, in training-standardized units. Within each trained run, errors are pooled over all test windows, future steps, and variables; RMSE is the square root of the pooled mean squared error.
+
 \subsection{Seven-Dataset Backbone Comparisons}
 \input{results/revised_external}
 \input{results/revised_external_intervals}
 \input{results/completion_comparison_analysis}
 \input{sections/dataset_results}
 The common output constraint removes quantile crossing as a distinguishing factor in this comparison. Differences reflect each end-to-end adaptation under the stated budget. Point-backbone normalization and architecture defaults are retained; the experiment does not reproduce the original papers' point-forecasting leaderboards. The scalar-to-quantile adaptation limits how directly these results transfer to other probabilistic adaptations of the same backbones.
+
+\subsection{Median Point-Forecast Accuracy}
+\input{results/median_point_comparison}
+\input{results/median_point_analysis}
 
 \subsection{Component Contributions}
 \input{results/main_component_ablation}

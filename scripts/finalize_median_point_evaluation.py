@@ -78,6 +78,7 @@ def main():
     subprocess.run([sys.executable, 'scripts/paper_git_backup.py'], check=True)
     atomic_json(OUT / 'publication_complete.json', dict(status='complete', receipt=receipt,
         backup=json.loads((ROOT / 'outputs/paper_hourly_monitor/git_backup.json').read_text())))
+    (OUT / 'publication_failure.json').unlink(missing_ok=True)
 
 
 if __name__ == '__main__':

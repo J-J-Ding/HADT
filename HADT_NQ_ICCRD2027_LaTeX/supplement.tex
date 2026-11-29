@@ -6,6 +6,7 @@
 \usepackage{booktabs,mathtools}
 \setlength{\emergencystretch}{1em}
 \renewcommand{\thetable}{S\arabic{table}}
+\usepackage{longtable}
 \begin{document}
 \title{HDA-NQ: Supplementary Component Results}
 \begin{abstract}
@@ -45,4 +46,7 @@ The calibration pilot temperature is fixed to 0.1. Among weights $\{0.1,1,10\}$,
 Boundary-hit rate counts positions within $10^{-6}$ of either endpoint on the first, middle, and last test windows. Distinct sampling neighborhoods count different $\lfloor p\rfloor$ values per head and future step. Normalized entropy divides sampled-attention entropy by $\log K$. These are fixed-window diagnostics rather than population estimates or causal attribution. The interior grid also changes reference spacing, so its comparison does not isolate the effect of endpoint gradients.
 
 \input{results/reviewer_supplement}
+\section{Complete Median Point-Forecast Results}
+The quantile models and their checkpoints are unchanged. Errors use training-standardized units and all test windows, future steps, and variables. Every setting contains three seeds. MAE and RMSE are reported separately at each prediction length; bold marks the lowest unrounded mean for each metric.
+\input{results/supplement_median_point}
 \end{document}
