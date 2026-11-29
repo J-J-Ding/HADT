@@ -27,6 +27,10 @@ def read(path):
 def now():return datetime.now(ZoneInfo('Asia/Shanghai')).isoformat()
 
 
+def interval_seconds():
+    return max(60,int(read(OUT/'monitor_policy.json').get('interval_seconds',3600)))
+
+
 def active(script):
     matches=[];target=(ROOT/'scripts'/script).resolve()
     for p in Path('/proc').glob('[0-9]*/cmdline'):
@@ -60,9 +64,11 @@ def inventory():
 def check_once(force=False):
     primary,review=inventory();stage=read(ROOT/'outputs/paper_seven_datasets_20261126/progress.json')
     state=read(OUT/'state.json');last=read(OUT/'last_publication.json')
-    signature=dict(primary=len(primary),review=len(review),review_complete=read(REVIEW/'progress.json').get('status')=='complete')
+    points=read(ROOT/'outputs/median_point_evaluation_20261129/progress.json')
+    signature=dict(primary=len(primary),review=len(review),review_complete=read(REVIEW/'progress.json').get('status')=='complete',
+        median_point_complete=points.get('status')=='complete')
     result=dict(time=now(),primary_completed=len(primary),primary_total=420,review_completed_tasks=len(review),
-        primary_status=stage.get('status','unknown'),publication='no_new_results')
+        primary_status=stage.get('status','unknown'),median_point_progress=points,publication='no_new_results')
     if force or signature!=state.get('last_published_signature') or last.get('status')!='published':
         with (OUT/'publication.log').open('a') as log:
             proc=subprocess.run([sys.executable,str(ROOT/'scripts/paper_publish_update.py')],cwd=ROOT,stdout=log,stderr=subprocess.STDOUT)
@@ -74,7 +80,8 @@ def check_once(force=False):
     atomic_json(OUT/'state.json',state)
     report=dict(last_check=state['last_check'],primary_completed=len(primary),primary_total=420,
         reviewer_progress=read(REVIEW/'progress.json'),last_publication=read(OUT/'last_publication.json'),
-        next_hourly_check_epoch=state['last_check_epoch']+3600,model_api_calls=0)
+        median_point_progress=points,interval_seconds=interval_seconds(),
+        next_hourly_check_epoch=state['last_check_epoch']+interval_seconds(),model_api_calls=0)
     atomic_json(ROOT/'docs/validation/experiment_monitor_status.json',report)
     with (OUT/'git_backup.log').open('a') as log:
         proc=subprocess.run([sys.executable,str(ROOT/'scripts/paper_git_backup.py')],cwd=ROOT,stdout=log,stderr=subprocess.STDOUT)
@@ -102,7 +109,7 @@ def main():
                 attempts+=1;launch('reviewer_experiments.py');time.sleep(2)
             else:
                 atomic_json(OUT/'reviewer_attention.json',dict(status='needs_attention',attempts=attempts,progress=review,time=now()))
-        state=read(OUT/'state.json');due=time.time()-state.get('last_check_epoch',0)>=3600
+        state=read(OUT/'state.json');due=time.time()-state.get('last_check_epoch',0)>=interval_seconds()
         completed_transition=(primary.get('status')=='complete' and not transition_updated)
         all_complete_transition=review.get('status')=='complete' and not state.get('review_completion_published',False)
         previous_failure=state.get('last_result',{}).get('publication')=='failed_previous_pdf_preserved'
@@ -118,12 +125,14 @@ def main():
                 if primary.get('status')=='complete':transition_updated=True
                 if review.get('status')=='complete':
                     state=read(OUT/'state.json');state['review_completion_published']=True;atomic_json(OUT/'state.json',state)
-        status=dict(status='monitoring_primary' if primary.get('status')!='complete' else ('monitoring_review' if review.get('status')!='complete' else 'monitoring_complete_results'),
-            time=now(),pid=os.getpid(),interval_seconds=3600,primary=primary,review=review,
+        points=read(ROOT/'outputs/median_point_evaluation_20261129/progress.json')
+        status=dict(status='monitoring_primary' if primary.get('status')!='complete' else ('monitoring_review' if review.get('status')!='complete' else ('monitoring_median_points' if points and points.get('status')!='complete' else 'monitoring_complete_results')),
+            time=now(),pid=os.getpid(),interval_seconds=interval_seconds(),primary=primary,review=review,
+            median_point_progress=points,
             reviewer_controllers_and_workers=active('reviewer_experiments.py'),reviewer_launch_attempts=attempts,
             last_publication=read(OUT/'last_publication.json'),model_api_calls=0,
             git_backup=read(OUT/'git_backup.json'),
-            next_hourly_check_epoch=read(OUT/'state.json').get('last_check_epoch',time.time())+3600)
+            next_hourly_check_epoch=read(OUT/'state.json').get('last_check_epoch',time.time())+interval_seconds())
         atomic_json(OUT/'status.json',status)
         # Keep the existing supervisor/dashboard contract alive until all work ends.
         atomic_json(LEGACY,dict(status=status['status'],hourly_monitor=str(OUT/'status.json'),primary=primary,review=review))
