@@ -1,5 +1,5 @@
 {
-  "last_check": "2026-11-29T09:36:44.098161+08:00",
+  "last_check": "2026-11-29T09:37:59.971515+08:00",
   "primary_completed": 420,
   "primary_total": 420,
   "reviewer_progress": {
@@ -49,6 +49,6 @@
     "backup": "/home/dingjunjie/PythonCode/Project2/1030TPF/outputs/paper_hourly_monitor/updates/20261129_075711/before",
     "pdf_sha256": "f365600171514150e043a44ba81bea35b75f68b9b4e208095e3c2bca4e4c9734"
   },
-  "next_hourly_check_epoch": 1795919804.0981846,
+  "next_hourly_check_epoch": 1795919879.9715412,
   "model_api_calls": 0
 }
