@@ -1,4 +1,4 @@
-"""Detached hourly result publisher and automatic V4 handoff; zero model API calls."""
+"""Detached periodic result publisher and automatic V4 handoff; zero model API calls."""
 import argparse
 import fcntl
 import json
@@ -28,7 +28,7 @@ def now():return datetime.now(ZoneInfo('Asia/Shanghai')).isoformat()
 
 
 def interval_seconds():
-    return max(60,int(read(OUT/'monitor_policy.json').get('interval_seconds',3600)))
+    return max(60,int(read(OUT/'monitor_policy.json').get('interval_seconds',1800)))
 
 
 def active(script):

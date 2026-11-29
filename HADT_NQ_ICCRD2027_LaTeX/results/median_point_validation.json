@@ -40,5 +40,27 @@
   ],
   "backup": "/home/dingjunjie/PythonCode/Project2/1030TPF/outputs/paper_hourly_monitor/updates/20261129_113001/before",
   "pdf_sha256": "a52c11ee0f50a35dcc82790612bcf1e23383b9f92a409e84e4c7d98cf7101f54",
-  "supplement_pdf_sha256": "82e554f9f4a42c4d1c745c5d99942973d06d1c78bc564b645917c7381dc94131"
+  "supplement_pdf_sha256": "82e554f9f4a42c4d1c745c5d99942973d06d1c78bc564b645917c7381dc94131",
+  "numerical_recheck": {
+    "evaluations": 420,
+    "mae_reference_checks": 240,
+    "max_mae_deviation": 0.0,
+    "max_pinball_deviation": 8.326672684688674e-17
+  },
+  "visual_review": {
+    "main_pages": [
+      7,
+      11,
+      12
+    ],
+    "supplement_pages": [
+      5,
+      6
+    ],
+    "point_table_fits_single_column": true,
+    "point_table_bold_and_counts_checked": true,
+    "supplement_table_headers_repeat": true,
+    "no_clipped_table_content": true
+  },
+  "monitor_interval_seconds": 1800
 }
