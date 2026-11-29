@@ -34,6 +34,11 @@ def result_scope(stage,audit):
         'Each displayed setting contains five models and three seeds. '
         +('The seven-dataset matrix is complete. ' if runs==420 else 'Other settings in the seven-dataset protocol remain in progress and are excluded until complete. ')
         +'Table~\\ref{tab:data} describes the datasets represented by these comparisons.\n')
+    if runs==420:
+        p=stage/'results/completion_comparison_analysis.tex'
+        text=p.read_text().replace('Completion is a scheduling criterion rather than performance-based selection; no conclusion about the remaining settings is drawn.',
+            'All seven datasets and four prediction lengths are included; no result-dependent setting selection is applied.')
+        p.write_text(text)
     metadata={'ETTh1':(17420,7,'60/20/20'),'ETTh2':(17420,7,'60/20/20'),
         'ETTm1':(69680,7,'60/20/20'),'ETTm2':(69680,7,'60/20/20'),
         'Traffic':(17544,862,'70/10/20'),'Weather':(52696,21,'70/10/20'),'Electricity':(26304,321,'70/10/20')}

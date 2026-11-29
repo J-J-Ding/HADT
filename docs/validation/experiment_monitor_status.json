@@ -1,5 +1,5 @@
 {
-  "last_check": "2026-11-29T09:38:36.097428+08:00",
+  "last_check": "2026-11-29T09:39:28.384676+08:00",
   "primary_completed": 420,
   "primary_total": 420,
   "reviewer_progress": {
@@ -24,39 +24,26 @@
     ],
     "bibliography_policy": "Preserve author edits; report duplicate keys without rewriting bibliography. Compilation and citation resolution must succeed.",
     "status": "published",
-    "updated": "2026-11-29T09:38:35.979081+08:00",
+    "updated": "2026-11-29T09:39:28.264846+08:00",
     "primary_published_runs": 420,
     "complete_settings": 28,
     "best_count": 25,
     "reviewer_results_included": true,
     "introduction_unchanged": true,
     "changed_files": [
-      "sections/experiments.tex",
-      "supplement.tex",
-      "results/reviewer_aggregates.csv",
-      "results/reviewer_runs.csv",
-      "results/reviewer_supplement.tex",
+      "results/completion_comparison_analysis.tex",
       "results/snapshot_audit.json",
-      "results/reviewer_audit.json",
-      "results/reviewer_summary.tex",
       "figures/reviewer_sampling.svg",
-      "figures/reviewer_sampling.png",
       "figures/reviewer_calibration.pdf",
-      "figures/reviewer_calibration.png",
       "figures/reviewer_calibration.svg",
       "figures/reviewer_sampling.pdf",
       "main.pdf",
       "main.log",
-      "main.aux",
-      "main.out",
-      "supplement.pdf",
-      "supplement.log",
-      "supplement.aux",
-      "supplement.out"
+      "supplement.pdf"
     ],
-    "backup": "/home/dingjunjie/PythonCode/Project2/1030TPF/outputs/paper_hourly_monitor/updates/20261129_093818/before",
-    "pdf_sha256": "a14207e2b8af92609fdfe126681d8188fe266fbd72a01b99d571a9bf14fe5329"
+    "backup": "/home/dingjunjie/PythonCode/Project2/1030TPF/outputs/paper_hourly_monitor/updates/20261129_093911/before",
+    "pdf_sha256": "1766d45423874edcb74f39faf0c210c7ca16ee24826df784bc03b76aef089f35"
   },
-  "next_hourly_check_epoch": 1795919916.0974526,
+  "next_hourly_check_epoch": 1795919968.3847034,
   "model_api_calls": 0
 }

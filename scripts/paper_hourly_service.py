@@ -92,7 +92,8 @@ def main():
     lock=(OUT/'service.lock').open('a')
     try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
     except BlockingIOError:return
-    attempts=0;last_publication_attempt=0;transition_updated=False
+    attempts=0;last_publication_attempt=0
+    transition_updated=read(OUT/'last_publication.json').get('primary_published_runs')==420
     while True:
         primary=read(ROOT/'outputs/paper_seven_datasets_20261126/progress.json')
         review=read(REVIEW/'progress.json')
@@ -104,7 +105,10 @@ def main():
         state=read(OUT/'state.json');due=time.time()-state.get('last_check_epoch',0)>=3600
         completed_transition=(primary.get('status')=='complete' and not transition_updated)
         all_complete_transition=review.get('status')=='complete' and not state.get('review_completion_published',False)
-        if due or ((completed_transition or all_complete_transition) and time.time()-last_publication_attempt>=60):
+        previous_failure=state.get('last_result',{}).get('publication')=='failed_previous_pdf_preserved'
+        retry_interval=3600 if previous_failure else 60
+        retry_reference=max(last_publication_attempt,state.get('last_check_epoch',0)) if previous_failure else last_publication_attempt
+        if due or ((completed_transition or all_complete_transition) and time.time()-retry_reference>=retry_interval):
             last_publication_attempt=time.time()
             try:result=check_once(force=completed_transition or all_complete_transition)
             except BaseException as error:
