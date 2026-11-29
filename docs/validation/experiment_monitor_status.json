@@ -1,5 +1,5 @@
 {
-  "last_check": "2026-11-29T11:10:18.774377+08:00",
+  "last_check": "2026-11-29T11:40:55.792638+08:00",
   "primary_completed": 420,
   "primary_total": 420,
   "reviewer_progress": {
@@ -10,7 +10,7 @@
     "reused_diagnostics_completed": 12
   },
   "last_publication": {
-    "pages": 11,
+    "pages": 12,
     "max_main_pages": null,
     "undefined_citations": 0,
     "undefined_references": 0,
@@ -18,23 +18,18 @@
     "bibliography_duplicate_keys": [],
     "bibliography_policy": "Preserve author edits; report duplicate keys without rewriting bibliography. Compilation and citation resolution must succeed.",
     "status": "published",
-    "updated": "2026-11-29T11:10:18.629770+08:00",
+    "updated": "2026-11-29T11:40:55.643976+08:00",
     "primary_published_runs": 420,
     "complete_settings": 28,
     "best_count": 25,
     "reviewer_results_included": true,
     "followup_no_revin_runs": 6,
-    "median_point_evaluations": 0,
+    "median_point_evaluations": 420,
     "introduction_unchanged": true,
     "changed_files": [
       "results/unified_ablation_audit.json",
-      "results/completion_limitations.tex",
-      "results/revised_external.tex",
-      "results/reviewer_runs.csv",
-      "results/completion_scope.tex",
       "results/main_evidence_sources.json",
       "results/snapshot_audit.json",
-      "results/completion_dataset_table.tex",
       "figures/reviewer_sampling.svg",
       "figures/reviewer_calibration.pdf",
       "figures/reviewer_calibration.svg",
@@ -46,20 +41,18 @@
       "figures/main_sampling_sensitivity.svg",
       "figures/main_sampling_sensitivity.pdf",
       "main.pdf",
-      "main.log",
-      "main.aux",
       "supplement.pdf"
     ],
-    "backup": "/home/dingjunjie/PythonCode/Project2/1030TPF/outputs/paper_hourly_monitor/updates/20261129_110957/before",
-    "pdf_sha256": "806c198447424e04e24ef7de39a8f116c323dbdfc67a84584488afcf192f6721"
+    "backup": "/home/dingjunjie/PythonCode/Project2/1030TPF/outputs/paper_hourly_monitor/updates/20261129_114034/before",
+    "pdf_sha256": "ca16df01c6e1221869e122420496aece2db14e3dc5e628e2ec67e4e569fb1e5d"
   },
   "median_point_progress": {
-    "completed": 387,
+    "completed": 420,
     "total": 420,
-    "status": "evaluating",
-    "updated": 1795921791.7920775
+    "status": "complete",
+    "updated": 1795922873.288242
   },
   "interval_seconds": 1800,
-  "next_hourly_check_epoch": 1795923618.774401,
+  "next_hourly_check_epoch": 1795925455.7926629,
   "model_api_calls": 0
 }
