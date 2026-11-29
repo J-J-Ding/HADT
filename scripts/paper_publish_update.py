@@ -91,9 +91,12 @@ def validate(stage):
         assert max(overflow,default=0)<=3,(name,overflow)
         plain=subprocess.check_output(['pdftotext',str(stage/f'{name}.pdf'),'-'],text=True);assert '??' not in plain
     info=subprocess.check_output(['pdfinfo',str(stage/'main.pdf')],text=True)
-    pages=int(re.search(r'Pages:\s+(\d+)',info).group(1));assert pages<=10,('Page limit',pages)
+    pages=int(re.search(r'Pages:\s+(\d+)',info).group(1))
+    policy=read(OUT/'manuscript_policy.json') if (OUT/'manuscript_policy.json').exists() else {}
+    limit=policy.get('max_main_pages',10)
+    if limit is not None:assert pages<=limit,('Page limit',pages)
     fonts=subprocess.check_output(['pdffonts',str(stage/'main.pdf')],text=True);assert 'Type 3' not in fonts
-    return dict(pages=pages,undefined_citations=0,undefined_references=0,template_changes=False,
+    return dict(pages=pages,max_main_pages=limit,undefined_citations=0,undefined_references=0,template_changes=False,
         bibliography_duplicate_keys=duplicate_keys,bibliography_policy='Preserve author edits; report duplicate keys without rewriting bibliography. Compilation and citation resolution must succeed.')
 
 

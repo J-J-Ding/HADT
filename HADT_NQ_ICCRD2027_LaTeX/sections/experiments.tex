@@ -50,8 +50,8 @@ For the ETTh1 detail analysis, $\Delta$MAE compares consecutive forecast-median 
 The common output constraint removes quantile crossing as a distinguishing factor in this comparison. Differences reflect each end-to-end adaptation under the stated budget. Point-backbone normalization and architecture defaults are retained; the experiment does not reproduce the original papers' point-forecasting leaderboards. The scalar-to-quantile adaptation limits how directly these results transfer to other probabilistic adaptations of the same backbones.
 
 \subsection{Component Contributions}
-\input{results/revised_final_ablation}
-\input{results/completion_ablation_analysis}
+\input{results/main_component_ablation}
+Table~\ref{tab:final-ablation} reports pinball mean $\pm$ sample standard deviation over three seeds at both studied prediction lengths. Bold marks the lowest mean in each column. At $H=96$, learned positions reduce mean pinball by 3.67\% relative to fixed offsets, and future-step embeddings reduce it by 7.24\% relative to a shared embedding. At $H=720$, removing the correction or using independent outputs gives slightly lower pinball than the full model. All ordered variants have zero crossing; the independent head has mean crossing rates of $9.81\times10^{-4}\%$ and $1.91\times10^{-5}\%$ at $H=96$ and $720$, respectively. These results distinguish a structural ordering guarantee from a uniform accuracy gain.
 The fixed-offset comparison tests learned displacement while retaining sparse attention. The full/fixed/no-correction/combined comparison distinguishes displacement from the direct history route. The dense variant tests the choice of sampled rather than all-token retrieval, while the shared embedding tests decoder lead-time identity. Removing the correction increases first-difference error at both studied lengths, but can slightly improve 720-step pinball; its contribution is therefore metric-dependent. Component conclusions are restricted to these retrained settings and should not be generalized solely from attention images.
 
 \input{sections/complexity}
@@ -83,6 +83,16 @@ Figure~\ref{fig:calibration} compares empirical coverage with nominal 50\%, 80\%
 \label{fig:diagnostics}
 \end{figure}
 Figure~\ref{fig:diagnostics}(a) shows interpolated attention mass averaged over eight heads for a fixed high-fit ETTh1 HUFL case at $H=96$, selected from a separate first/middle/last-window diagnostic set. Each sampled weight is distributed to its two interpolation neighbors, so each future-step row sums to one after head averaging. Panel (b) reports normalized head entropy averaged over three fixed windows, seven variables, future steps, and three seeds. These diagnostics describe retrieval behavior rather than causal feature attribution or full-test population performance; retrained component comparisons assess forecast contribution.
+
+\subsection{Local-Variation Effects of Components}
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/main_local_ablation.pdf}
+\caption{Component effects on local-variation errors.}
+\Description{Four panels compare six component variants against the full model for first-difference and event MAE at 96 and 720 steps.}
+\label{fig:local-ablation}
+\end{figure*}
+Figure~\ref{fig:local-ablation} complements the pinball ablation with first-difference and event MAE. Each panel shows percentage changes from the full model at the same prediction length; negative changes indicate lower error. Bars and error bars use each variant's three-seed mean and sample standard deviation, normalized by the fixed full-model mean. Reference uncertainty is not propagated, so these are descriptive comparisons rather than significance tests. The correction-removal comparison separates local-change fidelity from aggregate quantile fit: a variant can improve 720-step pinball while worsening first-difference error. Complete absolute errors remain available in the supplementary component table.
 
 \input{sections/sensitivity}
 

@@ -1,0 +1,18 @@
+\begin{table}[t]
+\centering\small
+\caption{ETTh1 component ablations.}
+\label{tab:final-ablation}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Variant & Pinball 96 & Pinball 720 \\
+\midrule
+HDA-NQ (Ours) & $\boldsymbol{0.12966\pm0.00018}$ & $0.18683\pm0.00068$ \\
+Fixed offsets & $0.13461\pm0.00147$ & $0.18842\pm0.00098$ \\
+Shared embedding & $0.13978\pm0.00065$ & $0.18880\pm0.00201$ \\
+Dense attention & $0.14158\pm0.00104$ & $0.18971\pm0.00295$ \\
+No correction & $0.13299\pm0.00073$ & $\boldsymbol{0.18586\pm0.00090}$ \\
+Fixed + no corr. & $0.13452\pm0.00139$ & $0.18783\pm0.00169$ \\
+Independent head & $0.12997\pm0.00114$ & $0.18591\pm0.00159$ \\
+\bottomrule
+\end{tabular*}
+\end{table}

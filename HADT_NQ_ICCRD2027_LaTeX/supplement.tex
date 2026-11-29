@@ -17,7 +17,7 @@ This supplement reports complete ETTh1 component experiments, seven-dataset inte
 \section{Scope and Protocol}
 The component study uses ETTh1, history length 336, prediction lengths 96 and 720, and seeds 2024, 2025, and 2026. The six modified models are retrained independently at both lengths; full-model reference checkpoints are shared with the primary comparison. All use the same data split, training-only scaler, optimizer policy, and validation checkpoint selection as the final model. Each comparison changes only its named component.
 
-The main text presents the 96-step results as a focused illustration, chosen after inspecting the completed results. This presentation choice does not alter any training configuration or test metric. Tables~\ref{tab:full-ablation} and \ref{tab:detail-ablation} retain both horizons, including component changes that improve the longest-horizon loss. No uniform benefit across horizons is implied.
+The main text reports both studied prediction lengths and visualizes local-variation effects. Tables~\ref{tab:full-ablation} and \ref{tab:detail-ablation} retain complete absolute errors and crossing rates, including component changes that improve the longest-horizon loss. No uniform benefit across prediction lengths is implied.
 
 \input{results/supplement_full_ablation}
 \input{results/supplement_detail_ablation}
