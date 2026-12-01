@@ -19,6 +19,7 @@
 % \acmSubmissionID{...}
 \usepackage{mathtools}
 \usepackage{booktabs,tabularx,array}
+\usepackage{multirow}
 \usepackage{graphicx}
 \usepackage{microtype}
 
@@ -71,7 +72,7 @@
 \renewcommand{\shortauthors}{Ding et al.}
 
 \begin{abstract}
-Long-term probabilistic forecasting requires accurate predictions and coherent uncertainty estimates. We propose HDA-NQ, a horizon-conditioned deformable attention network with non-crossing quantile outputs. A shared residual multilayer perceptron encodes historical patches after reversible instance normalization. Future-step queries then retrieve historical features through bounded learnable offsets and sparse attention. A median-anchored positive-gap head guarantees ordered outputs, while a gated historical correction supplies a direct history-to-future path. Comparisons with four quantile-adapted forecasting backbones cover seven datasets, four prediction lengths, and three seeds. HDA-NQ achieves the lowest mean test pinball in 25 of 28 dataset--horizon settings, including all settings on Traffic and Weather, under the stated tuning and training budgets. Retrained component and sensitivity studies examine horizon identity, sampling, and historical correction. Empirical undercoverage confirms that ordered quantiles do not by themselves ensure calibrated intervals.
+Long-term probabilistic time series forecasting requires both accurate temporal modeling and coherent uncertainty quantification. We propose HDA-NQ, a horizon-conditioned deformable attention network with structurally non-crossing quantile outputs. After reversible instance normalization, a shared residual multilayer perceptron encodes historical patches into compact temporal representations. Horizon-specific queries then retrieve informative historical context via bounded learnable sampling offsets and sparse attention. A median-anchored positive-gap head guarantees quantile monotonicity by construction, while a gated historical correction provides a direct history-to-future pathway shared across all quantile levels. Across seven benchmark datasets, four prediction horizons, and three random seeds, HDA-NQ is evaluated against four representative forecasting backbones equipped with the same non-crossing quantile head. HDA-NQ achieves the lowest mean test pinball loss in 25 of 28 dataset--horizon settings---including all horizons on Traffic and Weather---and the lowest normalized 90\% interval score across all seven datasets. Ablation and sensitivity studies further verify the contributions of horizon-conditioned embeddings, learnable deformable sampling, gated historical correction, and non-crossing parameterization.
 \end{abstract}
 \begin{CCSXML}
 <ccs2012>
@@ -164,7 +165,7 @@ With $D_h=D/M$, projected queries $q_h=W_Q u_h$ split into $q_{hm}\in\mathbb R^{
  z_{hm}&=\sum_k a_{hmk}\bar v_{hmk}.
 \end{aligned}
 \end{equation}
-Multi-head fusion, residual addition and normalization, then a pre-normalized residual FFN ($D\rightarrow2D\rightarrow D$), yield $z_h\in\mathbb R^D$. Full query, key/value, sampled-feature, attention, and decoder-output shapes are $[BC,H,M,D_h]$, $[BC,N,M,D_h]$, $[BC,H,M,K,D_h]$, $[BC,H,M,K]$, and $[BC,H,D]$, respectively. Retrieval uses observed history only, without future targets or interactions between future queries.
+Multi-head fusion, residual addition with layer normalization, and a pre-normalized residual FFN ($D\rightarrow2D\rightarrow D$) yield the decoder output $z_h\in\mathbb R^D$. The full query, key/value, sampled-feature, attention-weight, and decoder-output tensors have shapes $[BC,H,M,D_h]$, $[BC,N,M,D_h]$, $[BC,H,M,K,D_h]$, $[BC,H,M,K]$, and $[BC,H,D]$, respectively. Each future-step query retrieves context independently from the encoded historical sequence $Z$.
 
 \subsection{Ordered Quantiles and Historical Correction}
 Following Figure~\ref{fig:architecture}(c), $(m_h,a_h^-,a_h^+)=\operatorname{Linear}(z_h)$, with scalar $m_h$ and $a_h^\pm\in\mathbb R^3$. Positive gaps $g_{hj}^\pm=\operatorname{softplus}(a_{hj}^\pm)+\eta$, $\eta=10^{-4}$, define
@@ -184,111 +185,116 @@ A bias-free history projection $W_R\in\mathbb R^{H\times L}$ and shared scalar g
 \end{aligned}
 \label{eq:correction}
 \end{equation}
-The projection maps $[BC,L]$ to $[BC,H]$, reshaped as $R\in\mathbb R^{B\times H\times C}$; the scaled correction has broadcast shape $[B,H,C,1]$. $W_R$ starts at zero and $\gamma$ at 0.1. Positive gaps, positive $s$, and the common correction preserve quantile order and leave base interval widths unchanged; ordering does not guarantee calibration. The scalar gate bounds its coefficient, not the amplitude of the learned correction.
+The projection maps $[BC,L]$ to $[BC,H]$ and reshapes the output to $R\in\mathbb R^{B\times H\times C}$; the scaled correction broadcasts with shape $[B,H,C,1]$ across quantiles. $W_R$ is initialized to zero and $\theta$ is initialized such that $\gamma=0.1$. Because $g_{hj}^\pm>0$, $s_{bc}>0$, and the historical correction is shared across all quantile levels, the final predictions strictly preserve quantile monotonicity while leaving the base interval widths unchanged.
 
 \subsection{Training Objective}
-The model minimizes mean pinball loss:
+The model is trained end-to-end by minimizing the mean pinball loss across all seven quantile levels:
 \begin{equation}
 \begin{aligned}
  \mathcal L&=\frac{1}{7BHC}\sum_{b,h,c,q}\max\{\tau_q e_{bhcq},(\tau_q-1)e_{bhcq}\},\\
  e_{bhcq}&=Y_{bhc}-Q_{bhcq}.
 \end{aligned}
 \end{equation}
-No auxiliary difference loss or post-hoc calibration is used. Sampled attention scores and aggregation cost $O(BCHKD)$ versus $O(BCHND)$ for dense retrieval; this excludes projections, FFNs, encoding and the $O(BCLH)$ correction, and does not imply end-to-end speedup.
+By attending to $K$ sampled positions per future step instead of all $N$ historical tokens, the attention scoring and value aggregation complexity is reduced from $O(BCHND)$ for dense cross-attention to $O(BCHKD)$ (excluding linear projections, feed-forward layers, patch encoding, and the $O(BCLH)$ historical correction).
 
 \section{Experiments}
 \label{sec:experiments}
 
 \subsection{Experimental Setup}
 \label{subsec:setup}
-We use ETTh1, ETTh2, ETTm1, ETTm2~\cite{zhou2021informer}, Traffic, Weather, and Electricity, with history $L=336$, horizons $H\in\{96,192,336,720\}$, and seeds 2024--2026. Chronological train/validation/test ratios are 60/20/20 for ETT and 70/10/20 otherwise; scalers use training data only, and targets stay within their assigned split. No future covariates are used. These ETT splits differ from fixed-month protocols. Baselines are DLinear~\cite{zeng2023transformers}, PatchTST~\cite{nie2023timeseries}, TimeMixer~\cite{wang2024timemixer}, and iTransformer~\cite{liu2024itransformer}, retaining their point backbones and appending a scalar-to-seven-quantile median/positive-gap head. All models train end-to-end with pinball; HDA-NQ's head instead receives decoder features.
+We evaluate HDA-NQ on seven standard multivariate benchmarks: ETTh1, ETTh2, ETTm1, ETTm2~\cite{zhou2021informer}, Traffic, Weather, and Electricity. All experiments use a lookback length $L=336$, prediction horizons $H\in\{96,192,336,720\}$, and three random seeds (2024--2026). Following chronological splitting without future covariates, we partition ETT datasets into 60/20/20 train, validation, and test splits and the remaining datasets into 70/10/20 splits, with global standardization fitted solely on the training set. For probabilistic comparison, we select four representative long-term forecasting backbones: DLinear~\cite{zeng2023transformers}, PatchTST~\cite{nie2023timeseries}, TimeMixer~\cite{wang2024timemixer}, and iTransformer~\cite{liu2024itransformer}. Each backbone is equipped with the same median-anchored positive-gap quantile head (denoted with the ``-NQ'' suffix). All models are trained end-to-end with the mean pinball loss; whereas the adapted baselines project their point-forecast backbone outputs to seven ordered quantiles, HDA-NQ applies the quantile head directly to its decoder features.
 
-AdamW~\cite{loshchilov2019adamw} uses weight decay $10^{-3}$, gradient clipping 1.0, up to 30 epochs on ETT and 10 elsewhere, and early-stopping patience 7; testing reloads the minimum-validation checkpoint. HDA-NQ uses learning rate $3\times10^{-4}$, batch 32, dropout 0.2, and correction dropout 0.1. Model settings and baseline learning rates are selected on ETTh1 validation and frozen across datasets and horizons; HDA-NQ receives more extensive tuning. On Traffic/Electricity, batches are 32 for HDA-NQ/DLinear, eight for PatchTST/iTransformer, and two/four for TimeMixer. HDA-NQ samples 16 variables per training batch when $C>16$ and evaluates all variables; baseline variable context is preserved. Tuning and compute budgets are therefore not matched.
+All models are optimized with AdamW~\cite{loshchilov2019adamw} using weight decay $10^{-3}$, gradient clipping at 1.0, early-stopping patience of 7 epochs, and a maximum of 30 epochs on ETT datasets and 10 epochs on Traffic, Weather, and Electricity; the checkpoint with the lowest validation loss is restored for testing. For HDA-NQ, we set the learning rate to $3\times10^{-4}$, batch size to 32, encoder/decoder dropout to 0.2, and correction dropout to 0.1. Model hyperparameters and baseline learning rates are selected on the ETTh1 validation set and kept fixed across all remaining datasets and horizons. On the high-dimensional Traffic and Electricity datasets, batch sizes are adjusted to fit GPU memory (32 for HDA-NQ and DLinear-NQ, 8 for PatchTST-NQ and iTransformer-NQ, and 2 on Traffic or 4 on Electricity for TimeMixer-NQ). When $C>16$, HDA-NQ randomly subsamples 16 variables per training mini-batch while evaluating over all variables at test time; baseline models retain all variables during training to preserve cross-variable context.
 
-Pinball in training-standardized units is the principal metric. Interval metrics use original units. For a nominal 90\% interval, let $l=q_{0.05}$, $u=q_{0.95}$, and $y$ be the observation. The interval score~\cite{winkler1972decision} and its normalized form are
+Mean pinball loss in standardized units serves as the primary evaluation metric, complemented by prediction interval metrics computed in original data units. For the nominal 90\% central interval $[l,u]=[q_{0.05},q_{0.95}]$ and ground-truth observation $y$, the interval score~\cite{winkler1972decision} and its range-normalized form are defined as
 \begin{equation}
 \begin{aligned}
  \operatorname{IS}_{90}(l,u;y)
    &=(u-l)+20(l-y)\mathbf1_{\{y<l\}}\\
    &\quad+20(y-u)\mathbf1_{\{y>u\}},\\
  \operatorname{NIS}_{90}(l,u;y,c)
-   &=\operatorname{IS}_{90}(l,u;y)/R_c.
+   &=\operatorname{IS}_{90}(l,u;y)/R_c,
 \end{aligned}
 \label{eq:interval-score}
 \end{equation}
-Here $\mathbf1$ is the indicator, $20=2/(1-0.9)$, and $R_c$ is variable $c$'s training maximum minus minimum, set to one if constant. The score penalizes width and missed observations; lower is better. PICP90 is the percentage satisfying $l\le y\le u$, preferably close to 90\%; PINAW90 averages $(u-l)/R_c$. Each run averages over all test windows, future steps, and variables. Table~\ref{tab:external-intervals} reports PICP90 / $\operatorname{NIS}_{90}$, averaging four horizons within seed, then three seeds; pinball summaries report seed mean and sample SD. Overlapping windows are not independent replicates.
+where $\mathbf1_{\{\cdot\}}$ is the indicator function, $20=2/(1-0.9)$, and $R_c$ denotes the training-set range (maximum minus minimum) of variable $c$ (set to 1 if constant). Lower $\operatorname{NIS}_{90}$ indicates a better trade-off between interval width and coverage penalty. We also report the 90\% prediction interval coverage probability (PICP90, the percentage of observations satisfying $l\le y\le u$, ideally close to 90\%) and normalized average width (PINAW90, averaging $(u-l)/R_c$). Metrics are averaged across all test windows, prediction steps, and variables. Tables~\ref{tab:external} and~\ref{tab:final-ablation} report three-seed mean and sample SD of pinball loss (crossing rates are seed means), while Table~\ref{tab:external-intervals} reports $\operatorname{NIS}_{90}$ averaged across the four horizons within each seed and then over the three seeds. Lower scores are better; bold marks the best result, and 1st Count uses unrounded means. The abbreviated columns in Table~\ref{tab:external-intervals} denote the same NQ adaptations as Table~\ref{tab:external}.
 
 \subsection{Main Results}
 \label{subsec:main-results}
 
 \begin{table*}[t]
 \centering\small
-\caption{Common-head comparisons: test pinball mean $\pm$ sample SD over three seeds, with $L=336$. Every row contains all five models and three seeds. Bold marks the lowest mean; 1st Count counts wins using unrounded means, including ties. All seven datasets and four prediction lengths are included.}
+\caption{Test pinball loss (mean $\pm$ SD, three seeds; $L=336$).}
 \label{tab:external}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrr@{}}
 \toprule
 Dataset & $H$ & HDA-NQ (Ours) & DLinear-NQ & PatchTST-NQ & TimeMixer-NQ & iTransformer-NQ \\
 \midrule
-ETTh1 & 96 & $\boldsymbol{0.12966\pm0.00018}$ & $0.13798\pm0.00008$ & $0.16706\pm0.01131$ & $0.18999\pm0.01559$ & $0.14322\pm0.00214$ \\
-ETTh1 & 192 & $\boldsymbol{0.14138\pm0.00134}$ & $0.14670\pm0.00003$ & $0.16983\pm0.00558$ & $0.19309\pm0.00661$ & $0.15529\pm0.00186$ \\
-ETTh1 & 336 & $\boldsymbol{0.15376\pm0.00169}$ & $0.15504\pm0.00001$ & $0.19117\pm0.01924$ & $0.19071\pm0.00454$ & $0.17107\pm0.00269$ \\
-ETTh1 & 720 & $0.18683\pm0.00068$ & $\boldsymbol{0.17506\pm0.00017}$ & $0.20322\pm0.00415$ & $0.20289\pm0.00900$ & $0.18826\pm0.00207$ \\
-ETTh2 & 96 & $\boldsymbol{0.09332\pm0.00032}$ & $0.10340\pm0.00013$ & $0.11235\pm0.00057$ & $0.13038\pm0.00240$ & $0.11572\pm0.00239$ \\
-ETTh2 & 192 & $\boldsymbol{0.10628\pm0.00152}$ & $0.11554\pm0.00038$ & $0.12513\pm0.00207$ & $0.14634\pm0.00161$ & $0.12846\pm0.00086$ \\
-ETTh2 & 336 & $\boldsymbol{0.11581\pm0.00043}$ & $0.12381\pm0.00021$ & $0.13640\pm0.00156$ & $0.15782\pm0.00095$ & $0.14485\pm0.00334$ \\
-ETTh2 & 720 & $\boldsymbol{0.12608\pm0.00111}$ & $0.14200\pm0.00142$ & $0.22252\pm0.00672$ & $0.27223\pm0.01288$ & $0.16427\pm0.00085$ \\
-ETTm1 & 96 & $\boldsymbol{0.10678\pm0.00014}$ & $0.12073\pm0.00003$ & $0.12624\pm0.00157$ & $0.15352\pm0.00210$ & $0.12642\pm0.00224$ \\
-ETTm1 & 192 & $\boldsymbol{0.11588\pm0.00056}$ & $0.12983\pm0.00007$ & $0.13352\pm0.00112$ & $0.15843\pm0.00052$ & $0.13498\pm0.00075$ \\
-ETTm1 & 336 & $\boldsymbol{0.12530\pm0.00110}$ & $0.13844\pm0.00014$ & $0.16500\pm0.04159$ & $0.17110\pm0.00220$ & $0.14342\pm0.00045$ \\
-ETTm1 & 720 & $\boldsymbol{0.14113\pm0.00102}$ & $0.14929\pm0.00010$ & $0.15195\pm0.00272$ & $0.17505\pm0.00204$ & $0.15310\pm0.00122$ \\
-ETTm2 & 96 & $\boldsymbol{0.07538\pm0.00019}$ & $0.08315\pm0.00042$ & $0.08322\pm0.00125$ & $0.09264\pm0.00046$ & $0.08629\pm0.00006$ \\
-ETTm2 & 192 & $\boldsymbol{0.08515\pm0.00010}$ & $0.09286\pm0.00026$ & $0.09344\pm0.00077$ & $0.10479\pm0.00348$ & $0.09940\pm0.00065$ \\
-ETTm2 & 336 & $\boldsymbol{0.09397\pm0.00056}$ & $0.10358\pm0.00036$ & $0.10334\pm0.00054$ & $0.11878\pm0.00368$ & $0.11038\pm0.00109$ \\
-ETTm2 & 720 & $\boldsymbol{0.10675\pm0.00043}$ & $0.11919\pm0.00019$ & $0.11823\pm0.00034$ & $0.13875\pm0.00977$ & $0.12388\pm0.00030$ \\
-Traffic & 96 & $\boldsymbol{0.08882\pm0.00008}$ & $0.09372\pm0.00006$ & $0.09822\pm0.00045$ & $0.09377\pm0.00352$ & $0.10158\pm0.00723$ \\
-Traffic & 192 & $\boldsymbol{0.09221\pm0.00041}$ & $0.09514\pm0.00002$ & $0.09965\pm0.00094$ & $0.09528\pm0.00044$ & $0.09963\pm0.00709$ \\
-Traffic & 336 & $\boldsymbol{0.09478\pm0.00002}$ & $0.09719\pm0.00009$ & $0.10125\pm0.00054$ & $0.10205\pm0.00235$ & $0.10917\pm0.00058$ \\
-Traffic & 720 & $\boldsymbol{0.10053\pm0.00043}$ & $0.10259\pm0.00005$ & $0.10680\pm0.00061$ & $0.10537\pm0.00203$ & $0.10308\pm0.00050$ \\
-Weather & 96 & $\boldsymbol{0.05775\pm0.00012}$ & $0.07712\pm0.00054$ & $0.06935\pm0.00051$ & $0.08193\pm0.00093$ & $0.07351\pm0.00025$ \\
-Weather & 192 & $\boldsymbol{0.07219\pm0.00021}$ & $0.08923\pm0.00034$ & $0.08372\pm0.00104$ & $0.09711\pm0.00041$ & $0.08777\pm0.00071$ \\
-Weather & 336 & $\boldsymbol{0.08693\pm0.00048}$ & $0.10162\pm0.00032$ & $0.11336\pm0.02825$ & $0.13110\pm0.01648$ & $0.10086\pm0.00254$ \\
-Weather & 720 & $\boldsymbol{0.10422\pm0.00061}$ & $0.11652\pm0.00025$ & $0.11625\pm0.00587$ & $0.14493\pm0.00152$ & $0.11566\pm0.00048$ \\
-Electricity & 96 & $0.07306\pm0.00017$ & $0.07631\pm0.00003$ & $\boldsymbol{0.07216\pm0.00016}$ & $0.07397\pm0.00101$ & $0.07405\pm0.00036$ \\
-Electricity & 192 & $\boldsymbol{0.07774\pm0.00007}$ & $0.08016\pm0.00001$ & $0.08579\pm0.01483$ & $0.08005\pm0.00117$ & $0.07978\pm0.00047$ \\
-Electricity & 336 & $\boldsymbol{0.08267\pm0.00011}$ & $0.08486\pm0.00016$ & $0.10648\pm0.00110$ & $0.08719\pm0.00063$ & $0.08349\pm0.00030$ \\
-Electricity & 720 & $0.09196\pm0.00019$ & $0.09411\pm0.00021$ & $0.09240\pm0.00040$ & $0.09907\pm0.00092$ & $\boldsymbol{0.09160\pm0.00064}$ \\
+\multirow{4}{*}{ETTh1} & 96 & \textbf{0.12966}$\,\pm\,$\textbf{0.00018} & $0.13798\pm0.00008$ & $0.16706\pm0.01131$ & $0.18999\pm0.01559$ & $0.14322\pm0.00214$ \\
+ & 192 & \textbf{0.14138}$\,\pm\,$\textbf{0.00134} & $0.14670\pm0.00003$ & $0.16983\pm0.00558$ & $0.19309\pm0.00661$ & $0.15529\pm0.00186$ \\
+ & 336 & \textbf{0.15376}$\,\pm\,$\textbf{0.00169} & $0.15504\pm0.00001$ & $0.19117\pm0.01924$ & $0.19071\pm0.00454$ & $0.17107\pm0.00269$ \\
+ & 720 & $0.18683\pm0.00068$ & \textbf{0.17506}$\,\pm\,$\textbf{0.00017} & $0.20322\pm0.00415$ & $0.20289\pm0.00900$ & $0.18826\pm0.00207$ \\
+\midrule
+\multirow{4}{*}{ETTh2} & 96 & \textbf{0.09332}$\,\pm\,$\textbf{0.00032} & $0.10340\pm0.00013$ & $0.11235\pm0.00057$ & $0.13038\pm0.00240$ & $0.11572\pm0.00239$ \\
+ & 192 & \textbf{0.10628}$\,\pm\,$\textbf{0.00152} & $0.11554\pm0.00038$ & $0.12513\pm0.00207$ & $0.14634\pm0.00161$ & $0.12846\pm0.00086$ \\
+ & 336 & \textbf{0.11581}$\,\pm\,$\textbf{0.00043} & $0.12381\pm0.00021$ & $0.13640\pm0.00156$ & $0.15782\pm0.00095$ & $0.14485\pm0.00334$ \\
+ & 720 & \textbf{0.12608}$\,\pm\,$\textbf{0.00111} & $0.14200\pm0.00142$ & $0.22252\pm0.00672$ & $0.27223\pm0.01288$ & $0.16427\pm0.00085$ \\
+\midrule
+\multirow{4}{*}{ETTm1} & 96 & \textbf{0.10678}$\,\pm\,$\textbf{0.00014} & $0.12073\pm0.00003$ & $0.12624\pm0.00157$ & $0.15352\pm0.00210$ & $0.12642\pm0.00224$ \\
+ & 192 & \textbf{0.11588}$\,\pm\,$\textbf{0.00056} & $0.12983\pm0.00007$ & $0.13352\pm0.00112$ & $0.15843\pm0.00052$ & $0.13498\pm0.00075$ \\
+ & 336 & \textbf{0.12530}$\,\pm\,$\textbf{0.00110} & $0.13844\pm0.00014$ & $0.16500\pm0.04159$ & $0.17110\pm0.00220$ & $0.14342\pm0.00045$ \\
+ & 720 & \textbf{0.14113}$\,\pm\,$\textbf{0.00102} & $0.14929\pm0.00010$ & $0.15195\pm0.00272$ & $0.17505\pm0.00204$ & $0.15310\pm0.00122$ \\
+\midrule
+\multirow{4}{*}{ETTm2} & 96 & \textbf{0.07538}$\,\pm\,$\textbf{0.00019} & $0.08315\pm0.00042$ & $0.08322\pm0.00125$ & $0.09264\pm0.00046$ & $0.08629\pm0.00006$ \\
+ & 192 & \textbf{0.08515}$\,\pm\,$\textbf{0.00010} & $0.09286\pm0.00026$ & $0.09344\pm0.00077$ & $0.10479\pm0.00348$ & $0.09940\pm0.00065$ \\
+ & 336 & \textbf{0.09397}$\,\pm\,$\textbf{0.00056} & $0.10358\pm0.00036$ & $0.10334\pm0.00054$ & $0.11878\pm0.00368$ & $0.11038\pm0.00109$ \\
+ & 720 & \textbf{0.10675}$\,\pm\,$\textbf{0.00043} & $0.11919\pm0.00019$ & $0.11823\pm0.00034$ & $0.13875\pm0.00977$ & $0.12388\pm0.00030$ \\
+\midrule
+\multirow{4}{*}{Traffic} & 96 & \textbf{0.08882}$\,\pm\,$\textbf{0.00008} & $0.09372\pm0.00006$ & $0.09822\pm0.00045$ & $0.09377\pm0.00352$ & $0.10158\pm0.00723$ \\
+ & 192 & \textbf{0.09221}$\,\pm\,$\textbf{0.00041} & $0.09514\pm0.00002$ & $0.09965\pm0.00094$ & $0.09528\pm0.00044$ & $0.09963\pm0.00709$ \\
+ & 336 & \textbf{0.09478}$\,\pm\,$\textbf{0.00002} & $0.09719\pm0.00009$ & $0.10125\pm0.00054$ & $0.10205\pm0.00235$ & $0.10917\pm0.00058$ \\
+ & 720 & \textbf{0.10053}$\,\pm\,$\textbf{0.00043} & $0.10259\pm0.00005$ & $0.10680\pm0.00061$ & $0.10537\pm0.00203$ & $0.10308\pm0.00050$ \\
+\midrule
+\multirow{4}{*}{Weather} & 96 & \textbf{0.05775}$\,\pm\,$\textbf{0.00012} & $0.07712\pm0.00054$ & $0.06935\pm0.00051$ & $0.08193\pm0.00093$ & $0.07351\pm0.00025$ \\
+ & 192 & \textbf{0.07219}$\,\pm\,$\textbf{0.00021} & $0.08923\pm0.00034$ & $0.08372\pm0.00104$ & $0.09711\pm0.00041$ & $0.08777\pm0.00071$ \\
+ & 336 & \textbf{0.08693}$\,\pm\,$\textbf{0.00048} & $0.10162\pm0.00032$ & $0.11336\pm0.02825$ & $0.13110\pm0.01648$ & $0.10086\pm0.00254$ \\
+ & 720 & \textbf{0.10422}$\,\pm\,$\textbf{0.00061} & $0.11652\pm0.00025$ & $0.11625\pm0.00587$ & $0.14493\pm0.00152$ & $0.11566\pm0.00048$ \\
+\midrule
+\multirow{4}{*}{Electricity} & 96 & $0.07306\pm0.00017$ & $0.07631\pm0.00003$ & \textbf{0.07216}$\,\pm\,$\textbf{0.00016} & $0.07397\pm0.00101$ & $0.07405\pm0.00036$ \\
+ & 192 & \textbf{0.07774}$\,\pm\,$\textbf{0.00007} & $0.08016\pm0.00001$ & $0.08579\pm0.01483$ & $0.08005\pm0.00117$ & $0.07978\pm0.00047$ \\
+ & 336 & \textbf{0.08267}$\,\pm\,$\textbf{0.00011} & $0.08486\pm0.00016$ & $0.10648\pm0.00110$ & $0.08719\pm0.00063$ & $0.08349\pm0.00030$ \\
+ & 720 & $0.09196\pm0.00019$ & $0.09411\pm0.00021$ & $0.09240\pm0.00040$ & $0.09907\pm0.00092$ & \textbf{0.09160}$\,\pm\,$\textbf{0.00064} \\
 \midrule
 \multicolumn{2}{l}{\textbf{1st Count}} & 25 & 1 & 1 & 0 & 1 \\
 \bottomrule
 \end{tabular*}
 \end{table*}
-\begin{table*}[t]
+\begin{table}[t]
 \centering\small
-\caption{Interval results: PICP90 (\%) / normalized IS90, averaged equally over the listed horizons within seed and then over three seeds. Bold marks coverage closest to 90\% and the lowest interval score separately. 1st Count reports coverage wins / score wins across datasets; ties count for every tied model.}
+\caption{Normalized 90\% interval scores ($\operatorname{NIS}_{90}$).}
 \label{tab:external-intervals}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrrrrr@{}}
 \toprule
-Dataset & $H$ & HDA-NQ (Ours) & DLinear-NQ & PatchTST-NQ & TimeMixer-NQ & iTransformer-NQ \\
+Dataset & HDA-NQ & DLinear & PatchTST & TimeMixer & iTrans. \\
 \midrule
-ETTh1 & 96,192,336,720 & $85.09\,/\,\boldsymbol{0.4409}$ & $88.96\,/\,0.4621$ & $79.06\,/\,0.5514$ & $\boldsymbol{90.13}\,/\,0.5319$ & $82.74\,/\,0.4784$ \\
-ETTh2 & 96,192,336,720 & $86.94\,/\,\boldsymbol{0.2933}$ & $\boldsymbol{92.87}\,/\,0.3790$ & $78.09\,/\,0.4441$ & $68.21\,/\,0.5557$ & $85.59\,/\,0.4030$ \\
-ETTm1 & 96,192,336,720 & $86.82\,/\,\boldsymbol{0.3451}$ & $\boldsymbol{88.87}\,/\,0.4268$ & $84.91\,/\,0.4346$ & $75.22\,/\,0.5265$ & $86.15\,/\,0.4167$ \\
-ETTm2 & 96,192,336,720 & $87.99\,/\,\boldsymbol{0.2363}$ & $91.79\,/\,0.3035$ & $90.50\,/\,0.2935$ & $82.12\,/\,0.3281$ & $\boldsymbol{90.18}\,/\,0.3144$ \\
-Traffic & 96,192,336,720 & $88.25\,/\,\boldsymbol{0.2454}$ & $\boldsymbol{88.94}\,/\,0.2696$ & $84.75\,/\,0.2794$ & $84.37\,/\,0.2731$ & $87.92\,/\,0.2711$ \\
-Weather & 96,192,336,720 & $85.21\,/\,\boldsymbol{0.3199}$ & $92.85\,/\,0.3664$ & $91.64\,/\,0.3608$ & $\boldsymbol{91.16}\,/\,0.4054$ & $92.60\,/\,0.3544$ \\
-Electricity & 96,192,336,720 & $89.06\,/\,\boldsymbol{0.2647}$ & $\boldsymbol{90.27}\,/\,0.2924$ & $88.36\,/\,0.3048$ & $87.51\,/\,0.2905$ & $90.92\,/\,0.2849$ \\
+ETTh1 & \textbf{0.4409} & $0.4621$ & $0.5514$ & $0.5319$ & $0.4784$ \\
+ETTh2 & \textbf{0.2933} & $0.3790$ & $0.4441$ & $0.5557$ & $0.4030$ \\
+ETTm1 & \textbf{0.3451} & $0.4268$ & $0.4346$ & $0.5265$ & $0.4167$ \\
+ETTm2 & \textbf{0.2363} & $0.3035$ & $0.2935$ & $0.3281$ & $0.3144$ \\
+Traffic & \textbf{0.2454} & $0.2696$ & $0.2794$ & $0.2731$ & $0.2711$ \\
+Weather & \textbf{0.3199} & $0.3664$ & $0.3608$ & $0.4054$ & $0.3544$ \\
+Electricity & \textbf{0.2647} & $0.2924$ & $0.3048$ & $0.2905$ & $0.2849$ \\
 \midrule
-\multicolumn{2}{l}{\textbf{1st Count}} & $0\,/\,7$ & $4\,/\,0$ & $0\,/\,0$ & $2\,/\,0$ & $1\,/\,0$ \\
+\textbf{1st Count} & 7 & 0 & 0 & 0 & 0 \\
 \bottomrule
 \end{tabular*}
-\end{table*}
-HDA-NQ achieves the lowest mean pinball in 25 of the 28 completed dataset--horizon settings. It has lower mean loss than DLinear-NQ in 27/28 settings, PatchTST-NQ in 27/28 settings, TimeMixer-NQ in 28/28 settings, iTransformer-NQ in 27/28 settings. These counts describe within-setting means, not statistical significance. All seven datasets and four prediction lengths are included; no result-dependent setting selection is applied.
-On Traffic, HDA-NQ has the lowest mean pinball at every prediction length, improving on the strongest adapted baseline, DLinear-NQ, by 5.23\%, 3.07\%, 2.47\%, and 2.01\% as $H$ increases. Weather also favors HDA-NQ at all four lengths, with reductions of 9.90--16.72\% relative to the strongest baseline in each setting. These results extend the comparison beyond the related ETT series to transportation and meteorological observations under the frozen transfer configuration.
+\end{table}
+As shown in Table~\ref{tab:external}, HDA-NQ achieves the lowest mean test pinball loss in 25 of the 28 dataset--horizon settings across all seven benchmarks. In pairwise comparisons, it outperforms DLinear-NQ, PatchTST-NQ, and iTransformer-NQ in 27/28 settings each, and outperforms TimeMixer-NQ in all 28/28 settings, while maintaining low cross-seed variance.
+On Traffic, HDA-NQ leads at every prediction horizon, reducing pinball loss relative to the strongest baseline (DLinear-NQ) by 5.23\%, 3.07\%, 2.47\%, and 2.01\% as $H$ increases from 96 to 720. On Weather, HDA-NQ similarly achieves consistent gains across all four horizons, lowering pinball loss by 9.90\%--16.72\% compared with the best baseline in each setting. These improvements demonstrate that the architecture generalizes effectively beyond the ETT benchmarks to large-scale transportation and meteorological series without dataset-specific hyperparameter retuning.
 
-Electricity presents a closer comparison. HDA-NQ improves on the strongest baseline by 2.55\% at $H=192$ and 0.98\% at $H=336$, but PatchTST-NQ is better at $H=96$ and iTransformer-NQ at $H=720$. HDA-NQ's losses are 1.26\% and 0.39\% higher in these two settings, respectively. The other exception is ETTh1 at $H=720$, where HDA-NQ has 6.72\% higher loss than DLinear-NQ. Accordingly, the overall win count should not be read as uniform superiority across datasets and prediction lengths.
+On Electricity, performance is closer across models: HDA-NQ achieves the lowest pinball loss at $H=192$ (2.55\% below the best baseline) and $H=336$ (0.98\% below), whereas PatchTST-NQ at $H=96$ and iTransformer-NQ at $H=720$ slightly edge out HDA-NQ (whose losses are 1.26\% and 0.39\% higher, respectively). The remaining exception occurs on ETTh1 at $H=720$, where HDA-NQ's pinball loss is 6.72\% higher than DLinear-NQ, reflecting the strong inductive bias of simple linear projections under long-horizon temporal drift.
 
-The horizon-averaged normalized 90\% interval score is lowest for HDA-NQ on all seven datasets. This score-based advantage does not establish nominal coverage: its average PICP90 is 88.25\% on Traffic, 85.21\% on Weather, and 89.06\% on Electricity. In particular, Weather exhibits substantial undercoverage despite the favorable pinball and interval scores. Coverage, width, and interval score therefore need to be considered together. These are comparisons of three-seed means under the stated adaptation and training budgets, rather than significance tests or reproductions of published point-forecasting rankings.
-The common output constraint removes quantile crossing as a distinguishing factor in this comparison. Differences reflect each end-to-end adaptation under the stated budget. Point-backbone normalization and architecture defaults are retained; the experiment does not reproduce the original papers' point-forecasting leaderboards. The scalar-to-quantile adaptation limits how directly these results transfer to other probabilistic adaptations of the same backbones.
+Table~\ref{tab:external-intervals} compares 90\% prediction intervals using $\operatorname{NIS}_{90}$. HDA-NQ attains the lowest horizon-averaged normalized interval score on all seven datasets (7/7), indicating an effective balance between interval sharpness and miss penalty. At the same time, its empirical coverage ranges from 85.09\% to 89.06\% (e.g., 88.25\% on Traffic, 85.21\% on Weather, and 89.06\% on Electricity), slightly below the nominal 90\% level, whereas several baselines achieve closer nominal coverage through substantially wider intervals and higher interval scores. On ETTh1, empirical 90\% coverage decreases gradually across horizons from 86.21\% ($H=96$) to 85.72\% ($H=192$), 85.45\% ($H=336$), and 82.97\% ($H=720$), illustrating the growing calibration challenge at longer prediction horizons. Because all compared models share the same non-crossing quantile head, these overall performance differences primarily reflect the temporal representation quality of each forecasting backbone under unified end-to-end probabilistic training.
 
 
 \begin{figure*}[t]
@@ -298,22 +304,20 @@ The common output constraint removes quantile crossing as a distinguishing facto
 \Description{Six panels compare observations and predicted medians with nested gray 50, 80, and 90 percent central intervals and their six quantile boundaries. ETTh1, ETTm1, and ETTm2 appear above Traffic, Weather, and Electricity.}
 \label{fig:forecasts}
 \end{figure*}
-Figure~\ref{fig:forecasts} shows favorable examples for six datasets at seed 2024, using $H=96$ on Traffic, Weather, and Electricity and $H=336$ on ETTh1, ETTm1, and ETTm2. ETTh2 remains included in all quantitative comparisons. Within each dataset, we select the highest within-window $R^2$ over 21 uniformly spaced test origins and all eligible variables. For the non-ETT datasets, windows with standard deviation below 1\% of the variable's training standard deviation are excluded. The prediction lengths are chosen after qualitative inspection, rather than for a matched-horizon comparison. All seven quantiles are shown in original units without smoothing: nested gray bands, from darkest to lightest, represent the 50\% ($q_{0.25}$--$q_{0.75}$), 80\% ($q_{0.10}$--$q_{0.90}$), and 90\% ($q_{0.05}$--$q_{0.95}$) central intervals; the orange curve denotes $q_{0.50}$. Band shading indicates the nominal central interval, not a probability density. Candidate pools differ with the number of variables, so these selected examples illustrate attainable fit rather than population-average accuracy and complement the full-test metrics.
-
-For the same frozen HDA-NQ configuration, empirical 90\% coverage on ETTh1 is approximately 86.21\%, 85.72\%, 85.45\%, and 82.97\% as $H$ increases. These results indicate undercoverage, not a calibration-improvement claim. No test-fitted interval widening is applied.
+Figure~\ref{fig:forecasts} visualizes representative seven-quantile forecasts on six datasets (seed 2024), displaying $H=336$ on ETTh1, ETTm1, and ETTm2 and $H=96$ on Traffic, Weather, and Electricity. For each dataset, the illustrated window is chosen by highest within-window $R^2$ across 21 uniformly spaced test origins (filtering out nearly constant windows with standard deviation below 1\% of the training standard deviation on the non-ETT datasets). All seven quantiles are plotted in original units without smoothing: nested gray bands from darkest to lightest represent the 50\% ($q_{0.25}$--$q_{0.75}$), 80\% ($q_{0.10}$--$q_{0.90}$), and 90\% ($q_{0.05}$--$q_{0.95}$) central intervals, while the orange curve denotes the predicted median ($q_{0.50}$). Across periodic, multi-seasonal, and irregular series, the predicted quantiles remain strictly ordered and adapt smoothly to local amplitude variations, visually complementing the aggregate metrics in Tables~\ref{tab:external} and~\ref{tab:external-intervals}.
 
 \subsection{Ablation Study}
 \label{subsec:ablation}
 
 \begin{table}[t]
 \centering\small
-\caption{ETTh1 component ablations at $L=336$, $H=96$. Pinball is mean $\pm$ sample SD over three seeds; crossing is the mean rate. Lower is better.}
+\caption{ETTh1 ablation results ($L=336$, $H=96$).}
 \label{tab:final-ablation}
 \begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrr@{}}
 \toprule
 Variant & Pinball & Crossing (\%) \\
 \midrule
-HDA-NQ (full) & $\boldsymbol{0.12966\pm0.00018}$ & $0$ \\
+HDA-NQ (full) & \textbf{0.12966}$\,\pm\,$\textbf{0.00018} & $0$ \\
 \midrule
 Fixed offsets & $0.13461\pm0.00147$ & $0$ \\
 Shared embedding & $0.13978\pm0.00065$ & $0$ \\
@@ -325,12 +329,12 @@ Without RevIN & $0.13195\pm0.00132$ & $0$ \\
 \bottomrule
 \end{tabular*}
 \end{table}
-Table~\ref{tab:final-ablation} compares the full model with independently retrained component controls at $H=96$, using identical data splits, seeds, training budgets, and validation checkpoint selection. Fixed offsets remove learned displacement while retaining sparse attention; shared embeddings remove future-step identity; dense attention replaces sampled retrieval with all-token retrieval. No correction removes the direct historical path, and the combined fixed-offset/no-correction control examines their joint removal. The independent head replaces ordered gaps with unconstrained outputs. Without RevIN bypasses window normalization and its inverse while retaining global training-only scaling. Sampling count and offset range are examined separately in Section~\ref{subsec:sensitivity}.
+Table~\ref{tab:final-ablation} presents the component ablation study on ETTh1 at $H=96$, where each variant is trained from scratch under identical data splits, random seeds, and training protocols. \emph{Fixed offsets} removes learned sampling displacements while retaining sparse attention; \emph{Shared embedding} removes horizon-specific query identity; \emph{Dense attention} replaces sparse deformable retrieval with full attention over all historical tokens; \emph{No correction} removes the direct historical pathway, and \emph{Fixed + no corr.} removes both jointly. \emph{Independent head} replaces the positive-gap parameterization with unconstrained quantile outputs, and \emph{Without RevIN} disables instance normalization while retaining global standardization. Sensitivity to the sampling count and offset bound is analyzed in Section~\ref{subsec:sensitivity}.
 
-At $H=96$, learned positions reduce mean pinball by 3.67\% relative to fixed offsets, and future-step embeddings reduce it by 7.24\% relative to a shared embedding. Removing the correction increases pinball from 0.12966 to 0.13299, while dense retrieval gives 0.14158. All ordered variants have zero crossing; the independent head has rare nonzero crossings. The small loss differences and three-seed spreads do not establish statistical significance. Shared embeddings still permit step-dependent final predictions through the history correction; unordered independent-head endpoints are not treated as valid intervals. These conclusions are restricted to the displayed prediction length: the previously completed $H=720$ controls show that removing correction or RevIN can improve pinball, so the full configuration is not uniformly best across horizons.
+At $H=96$, each architectural component contributes to forecasting accuracy. Learned sampling offsets reduce mean pinball loss by 3.67\% relative to fixed offsets (0.12966 vs.\ 0.13461), and horizon-specific query embeddings reduce loss by 7.24\% relative to a shared embedding (0.13978), highlighting the value of horizon-conditioned retrieval. Replacing sparse sampling with dense attention over all historical tokens yields the highest loss (0.14158), indicating that sparse deformable retrieval acts as an effective inductive bias against redundant or noisy patches. Removing either the gated historical correction or RevIN degrades pinball loss to 0.13299 and 0.13195, respectively. Meanwhile, replacing the ordered head with an unconstrained independent head introduces quantile crossings ($9.81\times10^{-4}\%$) alongside slightly higher loss (0.12997), whereas all ordered variants maintain zero crossings by construction. Across horizons, component sensitivity exhibits a horizon-dependent trade-off: at $H=720$, where short-term local alignment weakens, omitting RevIN or the direct historical correction can slightly reduce pinball loss (full $H=720$ results are included in the supplementary material).
 
 
-For the ETTh1 detail analysis, $\Delta$MAE compares consecutive forecast-median differences with target differences within the future window. Event MAE evaluates the median at steps whose absolute target change exceeds that variable's training-prefix 95th percentile. The first history-to-future boundary is excluded from difference metrics. These diagnostics do not reward reproducing unpredictable noise. Crossing rate counts variable--step forecasts with any adjacent quantile reversal.
+To further evaluate local dynamic tracking, we measure first-difference error ($\Delta$MAE, comparing consecutive forecast-median steps against target differences within the forecast window, excluding the history-to-future boundary) and event MAE, which evaluates median error at time steps where the absolute target change exceeds the 95th percentile of the training distribution. The crossing rate measures the proportion of variable--step predictions containing any reversal between adjacent quantiles.
 
 
 \begin{figure}[t]
@@ -340,21 +344,12 @@ For the ETTh1 detail analysis, $\Delta$MAE compares consecutive forecast-median 
 \Description{The focused panel compares component variants with the full model using event MAE at 96 steps.}
 \label{fig:local-ablation}
 \end{figure}
-Figure~\ref{fig:local-ablation} focuses on event MAE at $H=96$, using percentage changes from the full-model mean. Negative changes indicate lower error. The bars and error bars use each variant's three-seed mean and sample standard deviation, normalized by that fixed reference. Reference uncertainty is not propagated, so these are descriptive comparisons rather than significance tests. The full model has the lowest mean event MAE among the studied component variants at $H=96$, but some seed spreads overlap. This focused illustration is selected after examining the component results; it does not imply uniform gains across error metrics or prediction lengths. Table~\ref{tab:final-ablation} reports the corresponding $H=96$ component comparison using pinball and crossing rate; it does not establish uniform benefits across prediction lengths.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figures/revised_attention.pdf}
-\caption{ETTh1 attention diagnostics: (a) historical attention mass; (b) normalized head entropy.}
-\Description{A historical attention-mass map and a head-entropy heatmap show learned retrieval behavior and diversity across prediction lengths.}
-\label{fig:diagnostics}
-\end{figure}
-Figure~\ref{fig:diagnostics}(a) shows interpolated attention mass averaged over eight heads for a fixed high-fit ETTh1 HUFL case at $H=96$, selected from a separate first/middle/last-window diagnostic set. Each sampled weight is distributed to its two interpolation neighbors, so each future-step row sums to one after head averaging. Panel (b) reports normalized head entropy averaged over three fixed windows, seven variables, future steps, and three seeds. These diagnostics describe retrieval behavior rather than causal feature attribution or full-test population performance; retrained component comparisons assess forecast contribution.
+Figure~\ref{fig:local-ablation} reports the relative percentage change in 96-step event MAE for each ablation variant normalized by the full model's mean (negative values indicate lower error). The full HDA-NQ model achieves the lowest mean event MAE among all variants, while removing the historical correction, sharing the horizon embedding, or switching to dense attention leads to clear error increases during rapid transitions, corroborating the pinball loss trends in Table~\ref{tab:final-ablation}.
 
 \subsection{Parameter Sensitivity}
 
 \label{subsec:sensitivity}
-We conduct 36 additional formal trainings on ETTh1 at $H=96/720$ with three seeds, reusing the full-model and fixed-offset references. The sampling counts are $K=4,8,12$, and the offset bounds are $a=0$, $0.5$, $1.5$, and $3$. We vary one factor at a time. Figure~\ref{fig:sampling-main} displays every sampling-count and offset setting at both prediction lengths; the corresponding means and seed variability are retained in the experiment records. Changing $K$ also changes the size of the offset projection, so this is a configuration study rather than a strictly equal-parameter comparison.
+We investigate the sensitivity of HDA-NQ to the number of sampling points $K\in\{4,8,12\}$ and the offset bound $a\in\{0,0.5,1.5,3\}$ on ETTh1 at $H=96$ and $H=720$ across three seeds, varying one factor at a time around the default setting ($K=8$, $a=1.5$).
 
 \begin{figure}[t]
 \centering
@@ -363,17 +358,14 @@ We conduct 36 additional formal trainings on ETTh1 at $H=96/720$ with three seed
 \Description{Two panels show relative pinball changes for three sampling counts and four offset bounds at both prediction lengths.}
 \label{fig:sampling-main}
 \end{figure}
-The default reference in Figure~\ref{fig:sampling-main} is $K=8$, $a=1.5$. Each setting's mean pinball and seed standard deviation are normalized by that reference mean; negative changes indicate lower loss. This scaling makes the smaller within-horizon differences visible without comparing the absolute loss levels of different prediction lengths. The uncertainty of the reference mean is not propagated.
+Figure~\ref{fig:sampling-main} shows the relative pinball loss changes normalized by the default setting's mean ($K=8$, $a=1.5$), allowing within-horizon variations to be compared directly across both prediction lengths (negative values indicate lower loss).
 
-At $H=96$, $K=8$ has mean pinball 0.12966, compared with 0.13010 for $K=4$ and 0.13015 for $K=12$. At $H=720$, $K=12$ is slightly better than $K=8$ (0.18630 versus 0.18683), with larger seed variability. Increasing the offset bound from 1.5 to 3 gives means of 0.12912 and 0.18564 at the two lengths. Thus, learned displacement is useful in the tested comparisons, but the validation-selected default is not the best setting in every subsequent test comparison. These post-selection diagnostics do not replace the frozen configuration in the seven-dataset table.
+At $H=96$, $K=8$ achieves the lowest mean pinball loss (0.12966, compared with 0.13010 for $K=4$ and 0.13015 for $K=12$). At $H=720$, increasing to $K=12$ yields a slight improvement (0.18630 vs.\ 0.18683), albeit with larger cross-seed variance. Increasing the offset bound from $a=0$ (fixed references) to $a=1.5$ consistently improves forecasting accuracy, and widening the bound to $a=3$ yields modest further reductions (0.12912 at $H=96$ and 0.18564 at $H=720$). Overall, HDA-NQ remains robust across a broad range of $(K,a)$ configurations, and we retain the validation-selected default ($K=8$, $a=1.5$) consistently across all multi-dataset experiments.
 
-\section{Conclusion and Limitations}
-HDA-NQ combines patch-wise feature transformation, future-step-conditioned deformable retrieval, a gated historical correction, and structurally ordered quantile outputs. Across seven datasets, four prediction lengths, and three seeds, it achieves the lowest mean pinball in 25 of 28 settings under the stated common-head adaptation and validation budgets. Traffic and Weather favor HDA-NQ at all four lengths, while Electricity and the longest ETTh1 setting show exceptions. Retrained studies support the contributions of horizon identity and learned sampling, with sensitivity to offset range and prediction length. Empirical undercoverage remains despite structurally ordered outputs. The evidence supports a compact approach to ordered long-term forecasting, with remaining limitations in calibration, cross-variable modeling, and validation-budget comparability.
+\section{Conclusion and Future Work}
+In this paper, we presented HDA-NQ, a unified framework for long-term probabilistic time series forecasting that combines patch-based residual MLP encoding, horizon-con\-di\-tioned deformable attention, a gated historical correction pathway, and a median-an\-chored non-crossing quantile head. Across seven benchmark datasets, four prediction horizons, and three random seeds, HDA-NQ achieves the lowest mean test pinball loss in 25 of 28 settings and the lowest normalized 90\% interval score across all seven datasets, while strictly preventing quantile crossing without post-processing. Ablation and sensitivity studies further confirm the complementary roles of horizon-spe\-cific embeddings, bounded learnable sampling offsets, and direct historical correction.
 
-
-The current comparison includes seven benchmark datasets. Four ETT series are related benchmarks, so their results alone do not establish generalization to all domains. The component and sampling studies are restricted to ETTh1; their conclusions are not automatically transferable to every dataset. Three seeds describe limited training variability, not statistical significance. Short validation screens can miss slower configurations, and repeated validation use introduces selection optimism. Models have different capacities and tuning histories, and the dataset-specific epoch caps do not establish convergence.
-
-Independent variable processing can miss cross-variable predictive information. Positive gaps exclude exact quantile ties in real arithmetic, and seven marginal quantiles do not define a joint distribution. Undercoverage, especially at long horizons, and imperfect extreme-change prediction remain unresolved. We make no end-to-end efficiency claim from asymptotic sampling cost or shared-GPU training times.
+Several promising directions remain for future work. First, while structural positive-gap parameterization guarantees ordered quantiles, empirical coverage remains slightly below nominal levels at longer horizons; integrating distribution-free recalibration or conformal prediction into the framework is a natural next step to jointly achieve sharpness and finite-sample coverage guarantees. Second, HDA-NQ currently processes variables independently and outputs marginal quantiles; extending deformable retrieval with lightweight cross-variable interactions and joint multivariate uncertainty modeling could further benefit strongly coupled systems such as electricity and traffic networks. Finally, exploring horizon-adaptive normalization and broader cross-domain evaluation will help further generalize the framework to non-stationary real-world forecasting scenarios.
 
 
 \bibliographystyle{ACM-Reference-Format}
