@@ -1,4 +1,4 @@
-"""Train the final MLP-based HADT model without architecture-search drivers."""
+"""Train the final MLP-based HDA-NQ model without architecture-search drivers."""
 import argparse
 from datetime import datetime
 from pathlib import Path

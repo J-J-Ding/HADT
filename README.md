@@ -1,6 +1,11 @@
-# HADT-NQ: Independent Research Codebase
+# HDA-NQ: Independent Research Codebase
 
 ## 最新模型与直接训练入口（2026-12-01）
+
+当前论文模型统一称为 **HDA-NQ**，论文标题为
+**HDA-NQ: Horizon-Conditioned Deformable Attention with Non-Crossing Quantiles for Long-Term Probabilistic Time Series Forecasting**。
+代码中的 `hadt`、`HADTNQ`、论文目录名及既有输出路径保留为兼容标识，
+以便加载旧配置和检查点；历史 Transformer 模型及其实验记录仍使用原名称。
 
 主模型已整合到 `models/hadt_nq.py`。最新配置 `configs/hadt_latest.yaml` 显式指定
 `encoder_kind: mlp`：RevIN → patch embedding → 两层残差 MLP（64→128→64）
@@ -44,7 +49,7 @@ python scripts/train_hadt.py --smoke --device cpu
 
 动态多卡调度：`scripts/gpu_queue_scheduler.py`每30秒检测空闲GPU，符合条件时并行运行独立实验。实时状态见`outputs/architecture_study/scheduler_state.json`，完整说明见上述实验文档。
 
-**Horizon-Adaptive Deformable Transformer with Non-Crossing Quantile Regression**
+**Horizon-Conditioned Deformable Attention with Non-Crossing Quantiles**
 
 This is a standalone PyTorch research project. It does not depend on DBFI-Net or its training framework.
 
@@ -53,9 +58,10 @@ This is a standalone PyTorch research project. It does not depend on DBFI-Net or
 - Input: multivariate history `x: [B, L, C]`
 - Output: seven conditional quantiles `q: [B, H, C, 7]`
 - Quantiles: `[0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95]`
-- Backbone: overlapping patch embedding + temporal Transformer encoder
+- Backbone: overlapping patch embedding + two-layer residual MLP encoder (64→128→64)
 - Decoder: horizon-conditioned deformable sparse attention
 - Output head: median-anchored cumulative Softplus, structurally non-crossing
+- Historical correction: gated history-to-future linear projection shared across quantiles
 - Loss: multi-quantile pinball loss
 - Data scaling: StandardScaler fitted on training rows only; model-side RevIN is reversible and has no affine parameters.
 
@@ -150,7 +156,9 @@ If a different split protocol is required for a particular benchmark, change the
 
 ## 6. Hyperparameters
 
-The default main-experiment configuration is:
+The historical `configs/default.yaml` configuration is listed below. For the current HDA-NQ model, use `configs/hadt_latest.yaml` and the training entry above; its encoder has two residual MLP layers with `D=64`, encoder/decoder dropout `0.2`, correction dropout `0.1`, and `K=8`.
+
+Historical configuration:
 - `L=336`
 - `H in [96, 192, 336, 720]`
 - `P=16`, `S=8`

@@ -122,8 +122,8 @@ def main():
         baseline_selection_sha256=sha256(BASE/'selection.json'),datasets=list(DATASETS),history=336,
         horizons=list(HORIZONS),seeds=list(SEEDS),baseline_learning_rates=selection,
         selection='All model structures and learning rates frozen on ETTh1 validation; no retuning on other datasets or test data.',
-        full_model='HADT-NQ: unified linear_skip',gpus=[0,1,2,3],epoch_caps=EPOCH_CAPS,early_stopping=7,
-        default_batch_size=32,resource_policy='On Traffic/Electricity: PatchTST/iTransformer train batch8; TimeMixer batch2/4; HADT and DLinear batch32. Evaluation at most16. HADT samples16 channels for C>16; other backbones preserve full native variable context. HADT evaluation chunks32 over ALL variables.',
+        full_model='HDA-NQ: unified linear_skip',gpus=[0,1,2,3],epoch_caps=EPOCH_CAPS,early_stopping=7,
+        default_batch_size=32,resource_policy='On Traffic/Electricity: PatchTST/iTransformer train batch8; TimeMixer batch2/4; HDA-NQ and DLinear batch32. Evaluation at most16. HDA-NQ samples16 channels for C>16; other backbones preserve full native variable context. HDA-NQ evaluation chunks32 over ALL variables.',
         high_dim_memory_check_sha256=sha256('outputs/paper_revision_20261126/high_dim_memory_checks.json'))
     if (root/'protocol_v2.json').exists():assert json.loads((root/'protocol_v2.json').read_text())==protocol
     else:atomic_json(root/'protocol_v2.json',protocol)
