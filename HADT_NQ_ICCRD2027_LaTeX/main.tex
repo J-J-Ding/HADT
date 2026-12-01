@@ -122,10 +122,27 @@ Existing approaches to the quantile crossing problem mainly include post-process
 Based on these studies, this paper investigates horizon-con\-di\-tioned historical feature sampling and median-anchored quantile parameterization for long-term probabilistic time series forecasting.
 \section{Method}
 \label{sec:method}
-\subsection{Historical Encoding}
-Given $X\in\mathbb R^{B\times L\times C}$, HDA-NQ predicts $Q\in\mathbb R^{B\times H\times C\times7}$ at $\mathcal T=\{.05,.10,.25,.50,.75,.90,.95\}$ (Figure~\ref{fig:architecture}). After training-only global standardization, non-affine RevIN~\cite{kim2022revin} computes $\widetilde X_{btc}=(X_{btc}-\mu_{bc})/s_{bc}$, where $s_{bc}=\sqrt{\operatorname{Var}_t(X_{btc})+10^{-5}}$. Window statistics are detached, with $\widetilde X\in\mathbb R^{B\times L\times C}$ and $\mu,s\in\mathbb R^{B\times1\times C}$.
+\subsection{Problem Formulation}
+Consider a multivariate time series with $C$ variables. At forecast origin $t$, the model observes the historical window $x_{t-L+1:t}\in\mathbb R^{L\times C}$ of length $L$ and forecasts the future window $y_{t+1:t+H}\in\mathbb R^{H\times C}$ over a prediction horizon $H$. Rather than a single point forecast, probabilistic forecasting estimates, for every future step $h$ and variable $c$, the conditional quantiles
+\begin{equation}
+\begin{aligned}
+ &\Pr\bigl(y_{t+h,c}\le q^{\tau}_{h,c}\mid x_{t-L+1:t}\bigr)=\tau,\quad \tau\in\mathcal T,\\
+ &\mathcal T=\{0.05,0.10,0.25,0.50,0.75,0.90,0.95\}.
+\end{aligned}
+\label{eq:task}
+\end{equation}
+The predicted quantiles should be non-decreasing in $\tau$, i.e., $q^{0.05}_{h,c}\le q^{0.10}_{h,c}\le\cdots\le q^{0.95}_{h,c}$; any violation is referred to as quantile crossing. Symmetric quantile pairs then form nominal 50\%, 80\%, and 90\% central prediction intervals. In the following, a mini-batch of $B$ windows is written as $X\in\mathbb R^{B\times L\times C}$ with targets $Y\in\mathbb R^{B\times H\times C}$, and the model outputs $Q\in\mathbb R^{B\times H\times C\times7}$.
 
-Length-$P$ patches at stride $S$ give $N=\lfloor(L-P)/S\rfloor+1$ tokens. An affine patch projection and learned positions form $T\in\mathbb R^{BC\times N\times D}$. Two pre-normalized residual MLP blocks, each with widths $64\rightarrow128\rightarrow64$, GELU and dropout, followed by final layer normalization, produce $Z$ of the same shape. Variables share weights but are processed independently; MLPs mix features within each patch. We use $L=336$, $P=16$, $S=8$, $N=41$, and $D=64$.
+As illustrated in Figure~\ref{fig:architecture}, HDA-NQ consists of four parts: a patch-based historical encoder, a horizon-conditioned deformable retrieval decoder that builds one query per future step, a median-anchored non-crossing quantile head, and a gated historical correction shared by all quantile levels.
+
+\subsection{Historical Feature Extraction}
+Each input window is first standardized with statistics computed on the training set and then normalized by non-affine RevIN~\cite{kim2022revin}:
+\begin{equation}
+ \widetilde X_{btc}=\frac{X_{btc}-\mu_{bc}}{s_{bc}},\qquad s_{bc}=\sqrt{\operatorname{Var}_t(X_{btc})+10^{-5}},
+\end{equation}
+where $\mu_{bc}$ is the temporal mean of variable $c$ in window $b$, and $\mu,s\in\mathbb R^{B\times1\times C}$. The window statistics are detached from the computational graph and reused to restore the original scale at the output.
+
+Each normalized univariate series is divided into patches of length $P$ with stride $S$, yielding $N=\lfloor(L-P)/S\rfloor+1$ patch tokens. A linear patch projection with learnable positional embeddings maps these patches to $T\in\mathbb R^{BC\times N\times D}$; folding the variables into the batch dimension lets all variables share parameters while being encoded independently. The tokens then pass through two pre-normalized residual MLP blocks (hidden widths $64\rightarrow128\rightarrow64$, GELU activation, and dropout) and a final layer normalization, producing the encoded history $Z\in\mathbb R^{BC\times N\times D}$. The encoder MLPs transform features within each patch token, whereas interactions across patches are handled by the subsequent retrieval decoder. We set $L=336$, $P=16$, $S=8$, and $D=64$, which gives $N=41$.
 
 \begin{figure*}[t]
 \centering
@@ -222,44 +239,44 @@ where $\mathbf1_{\{\cdot\}}$ is the indicator function, $20=2/(1-0.9)$, and $R_c
 \label{tab:external}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrr@{}}
 \toprule
-Dataset & $H$ & HDA-NQ (Ours) & DLinear-NQ & PatchTST-NQ & TimeMixer-NQ & iTransformer-NQ \\
+Dataset & $H$ & HDA-NQ (Ours) & TimeMixer-NQ & iTransformer-NQ & PatchTST-NQ & DLinear-NQ \\
 \midrule
-\multirow{4}{*}{ETTh1} & 96 & \textbf{0.12966}$\,\pm\,$\textbf{0.00018} & $0.13798\pm0.00008$ & $0.16706\pm0.01131$ & $0.18999\pm0.01559$ & $0.14322\pm0.00214$ \\
- & 192 & \textbf{0.14138}$\,\pm\,$\textbf{0.00134} & $0.14670\pm0.00003$ & $0.16983\pm0.00558$ & $0.19309\pm0.00661$ & $0.15529\pm0.00186$ \\
- & 336 & \textbf{0.15376}$\,\pm\,$\textbf{0.00169} & $0.15504\pm0.00001$ & $0.19117\pm0.01924$ & $0.19071\pm0.00454$ & $0.17107\pm0.00269$ \\
- & 720 & $0.18683\pm0.00068$ & \textbf{0.17506}$\,\pm\,$\textbf{0.00017} & $0.20322\pm0.00415$ & $0.20289\pm0.00900$ & $0.18826\pm0.00207$ \\
+\multirow{4}{*}{ETTh1} & 96 & \textbf{0.12966}$\pm$\textbf{0.00018} & 0.18999$\pm$0.01559 & 0.14322$\pm$0.00214 & 0.16706$\pm$0.01131 & 0.13798$\pm$0.00008 \\
+  & 192 & \textbf{0.14138}$\pm$\textbf{0.00134} & 0.19309$\pm$0.00661 & 0.15529$\pm$0.00186 & 0.16983$\pm$0.00558 & 0.14670$\pm$0.00003 \\
+  & 336 & \textbf{0.15376}$\pm$\textbf{0.00169} & 0.19071$\pm$0.00454 & 0.17107$\pm$0.00269 & 0.19117$\pm$0.01924 & 0.15504$\pm$0.00001 \\
+  & 720 & 0.18683$\pm$0.00068 & 0.20289$\pm$0.00900 & 0.18826$\pm$0.00207 & 0.20322$\pm$0.00415 & \textbf{0.17506}$\pm$\textbf{0.00017} \\
 \midrule
-\multirow{4}{*}{ETTh2} & 96 & \textbf{0.09332}$\,\pm\,$\textbf{0.00032} & $0.10340\pm0.00013$ & $0.11235\pm0.00057$ & $0.13038\pm0.00240$ & $0.11572\pm0.00239$ \\
- & 192 & \textbf{0.10628}$\,\pm\,$\textbf{0.00152} & $0.11554\pm0.00038$ & $0.12513\pm0.00207$ & $0.14634\pm0.00161$ & $0.12846\pm0.00086$ \\
- & 336 & \textbf{0.11581}$\,\pm\,$\textbf{0.00043} & $0.12381\pm0.00021$ & $0.13640\pm0.00156$ & $0.15782\pm0.00095$ & $0.14485\pm0.00334$ \\
- & 720 & \textbf{0.12608}$\,\pm\,$\textbf{0.00111} & $0.14200\pm0.00142$ & $0.22252\pm0.00672$ & $0.27223\pm0.01288$ & $0.16427\pm0.00085$ \\
+\multirow{4}{*}{ETTh2} & 96 & \textbf{0.09332}$\pm$\textbf{0.00032} & 0.13038$\pm$0.00240 & 0.11572$\pm$0.00239 & 0.11235$\pm$0.00057 & 0.10340$\pm$0.00013 \\
+  & 192 & \textbf{0.10628}$\pm$\textbf{0.00152} & 0.14634$\pm$0.00161 & 0.12846$\pm$0.00086 & 0.12513$\pm$0.00207 & 0.11554$\pm$0.00038 \\
+  & 336 & \textbf{0.11581}$\pm$\textbf{0.00043} & 0.15782$\pm$0.00095 & 0.14485$\pm$0.00334 & 0.13640$\pm$0.00156 & 0.12381$\pm$0.00021 \\
+  & 720 & \textbf{0.12608}$\pm$\textbf{0.00111} & 0.27223$\pm$0.01288 & 0.16427$\pm$0.00085 & 0.22252$\pm$0.00672 & 0.14200$\pm$0.00142 \\
 \midrule
-\multirow{4}{*}{ETTm1} & 96 & \textbf{0.10678}$\,\pm\,$\textbf{0.00014} & $0.12073\pm0.00003$ & $0.12624\pm0.00157$ & $0.15352\pm0.00210$ & $0.12642\pm0.00224$ \\
- & 192 & \textbf{0.11588}$\,\pm\,$\textbf{0.00056} & $0.12983\pm0.00007$ & $0.13352\pm0.00112$ & $0.15843\pm0.00052$ & $0.13498\pm0.00075$ \\
- & 336 & \textbf{0.12530}$\,\pm\,$\textbf{0.00110} & $0.13844\pm0.00014$ & $0.16500\pm0.04159$ & $0.17110\pm0.00220$ & $0.14342\pm0.00045$ \\
- & 720 & \textbf{0.14113}$\,\pm\,$\textbf{0.00102} & $0.14929\pm0.00010$ & $0.15195\pm0.00272$ & $0.17505\pm0.00204$ & $0.15310\pm0.00122$ \\
+\multirow{4}{*}{ETTm1} & 96 & \textbf{0.10678}$\pm$\textbf{0.00014} & 0.15352$\pm$0.00210 & 0.12642$\pm$0.00224 & 0.12624$\pm$0.00157 & 0.12073$\pm$0.00003 \\
+  & 192 & \textbf{0.11588}$\pm$\textbf{0.00056} & 0.15843$\pm$0.00052 & 0.13498$\pm$0.00075 & 0.13352$\pm$0.00112 & 0.12983$\pm$0.00007 \\
+  & 336 & \textbf{0.12530}$\pm$\textbf{0.00110} & 0.17110$\pm$0.00220 & 0.14342$\pm$0.00045 & 0.16500$\pm$0.04159 & 0.13844$\pm$0.00014 \\
+  & 720 & \textbf{0.14113}$\pm$\textbf{0.00102} & 0.17505$\pm$0.00204 & 0.15310$\pm$0.00122 & 0.15195$\pm$0.00272 & 0.14929$\pm$0.00010 \\
 \midrule
-\multirow{4}{*}{ETTm2} & 96 & \textbf{0.07538}$\,\pm\,$\textbf{0.00019} & $0.08315\pm0.00042$ & $0.08322\pm0.00125$ & $0.09264\pm0.00046$ & $0.08629\pm0.00006$ \\
- & 192 & \textbf{0.08515}$\,\pm\,$\textbf{0.00010} & $0.09286\pm0.00026$ & $0.09344\pm0.00077$ & $0.10479\pm0.00348$ & $0.09940\pm0.00065$ \\
- & 336 & \textbf{0.09397}$\,\pm\,$\textbf{0.00056} & $0.10358\pm0.00036$ & $0.10334\pm0.00054$ & $0.11878\pm0.00368$ & $0.11038\pm0.00109$ \\
- & 720 & \textbf{0.10675}$\,\pm\,$\textbf{0.00043} & $0.11919\pm0.00019$ & $0.11823\pm0.00034$ & $0.13875\pm0.00977$ & $0.12388\pm0.00030$ \\
+\multirow{4}{*}{ETTm2} & 96 & \textbf{0.07538}$\pm$\textbf{0.00019} & 0.09264$\pm$0.00046 & 0.08629$\pm$0.00006 & 0.08322$\pm$0.00125 & 0.08315$\pm$0.00042 \\
+  & 192 & \textbf{0.08515}$\pm$\textbf{0.00010} & 0.10479$\pm$0.00348 & 0.09940$\pm$0.00065 & 0.09344$\pm$0.00077 & 0.09286$\pm$0.00026 \\
+  & 336 & \textbf{0.09397}$\pm$\textbf{0.00056} & 0.11878$\pm$0.00368 & 0.11038$\pm$0.00109 & 0.10334$\pm$0.00054 & 0.10358$\pm$0.00036 \\
+  & 720 & \textbf{0.10675}$\pm$\textbf{0.00043} & 0.13875$\pm$0.00977 & 0.12388$\pm$0.00030 & 0.11823$\pm$0.00034 & 0.11919$\pm$0.00019 \\
 \midrule
-\multirow{4}{*}{Traffic} & 96 & \textbf{0.08882}$\,\pm\,$\textbf{0.00008} & $0.09372\pm0.00006$ & $0.09822\pm0.00045$ & $0.09377\pm0.00352$ & $0.10158\pm0.00723$ \\
- & 192 & \textbf{0.09221}$\,\pm\,$\textbf{0.00041} & $0.09514\pm0.00002$ & $0.09965\pm0.00094$ & $0.09528\pm0.00044$ & $0.09963\pm0.00709$ \\
- & 336 & \textbf{0.09478}$\,\pm\,$\textbf{0.00002} & $0.09719\pm0.00009$ & $0.10125\pm0.00054$ & $0.10205\pm0.00235$ & $0.10917\pm0.00058$ \\
- & 720 & \textbf{0.10053}$\,\pm\,$\textbf{0.00043} & $0.10259\pm0.00005$ & $0.10680\pm0.00061$ & $0.10537\pm0.00203$ & $0.10308\pm0.00050$ \\
+\multirow{4}{*}{Traffic} & 96 & \textbf{0.08882}$\pm$\textbf{0.00008} & 0.09377$\pm$0.00352 & 0.10158$\pm$0.00723 & 0.09822$\pm$0.00045 & 0.09372$\pm$0.00006 \\
+  & 192 & \textbf{0.09221}$\pm$\textbf{0.00041} & 0.09528$\pm$0.00044 & 0.09963$\pm$0.00709 & 0.09965$\pm$0.00094 & 0.09514$\pm$0.00002 \\
+  & 336 & \textbf{0.09478}$\pm$\textbf{0.00002} & 0.10205$\pm$0.00235 & 0.10917$\pm$0.00058 & 0.10125$\pm$0.00054 & 0.09719$\pm$0.00009 \\
+  & 720 & \textbf{0.10053}$\pm$\textbf{0.00043} & 0.10537$\pm$0.00203 & 0.10308$\pm$0.00050 & 0.10680$\pm$0.00061 & 0.10259$\pm$0.00005 \\
 \midrule
-\multirow{4}{*}{Weather} & 96 & \textbf{0.05775}$\,\pm\,$\textbf{0.00012} & $0.07712\pm0.00054$ & $0.06935\pm0.00051$ & $0.08193\pm0.00093$ & $0.07351\pm0.00025$ \\
- & 192 & \textbf{0.07219}$\,\pm\,$\textbf{0.00021} & $0.08923\pm0.00034$ & $0.08372\pm0.00104$ & $0.09711\pm0.00041$ & $0.08777\pm0.00071$ \\
- & 336 & \textbf{0.08693}$\,\pm\,$\textbf{0.00048} & $0.10162\pm0.00032$ & $0.11336\pm0.02825$ & $0.13110\pm0.01648$ & $0.10086\pm0.00254$ \\
- & 720 & \textbf{0.10422}$\,\pm\,$\textbf{0.00061} & $0.11652\pm0.00025$ & $0.11625\pm0.00587$ & $0.14493\pm0.00152$ & $0.11566\pm0.00048$ \\
+\multirow{4}{*}{Weather} & 96 & \textbf{0.05775}$\pm$\textbf{0.00012} & 0.08193$\pm$0.00093 & 0.07351$\pm$0.00025 & 0.06935$\pm$0.00051 & 0.07712$\pm$0.00054 \\
+  & 192 & \textbf{0.07219}$\pm$\textbf{0.00021} & 0.09711$\pm$0.00041 & 0.08777$\pm$0.00071 & 0.08372$\pm$0.00104 & 0.08923$\pm$0.00034 \\
+  & 336 & \textbf{0.08693}$\pm$\textbf{0.00048} & 0.13110$\pm$0.01648 & 0.10086$\pm$0.00254 & 0.11336$\pm$0.02825 & 0.10162$\pm$0.00032 \\
+  & 720 & \textbf{0.10422}$\pm$\textbf{0.00061} & 0.14493$\pm$0.00152 & 0.11566$\pm$0.00048 & 0.11625$\pm$0.00587 & 0.11652$\pm$0.00025 \\
 \midrule
-\multirow{4}{*}{Electricity} & 96 & $0.07306\pm0.00017$ & $0.07631\pm0.00003$ & \textbf{0.07216}$\,\pm\,$\textbf{0.00016} & $0.07397\pm0.00101$ & $0.07405\pm0.00036$ \\
- & 192 & \textbf{0.07774}$\,\pm\,$\textbf{0.00007} & $0.08016\pm0.00001$ & $0.08579\pm0.01483$ & $0.08005\pm0.00117$ & $0.07978\pm0.00047$ \\
- & 336 & \textbf{0.08267}$\,\pm\,$\textbf{0.00011} & $0.08486\pm0.00016$ & $0.10648\pm0.00110$ & $0.08719\pm0.00063$ & $0.08349\pm0.00030$ \\
- & 720 & $0.09196\pm0.00019$ & $0.09411\pm0.00021$ & $0.09240\pm0.00040$ & $0.09907\pm0.00092$ & \textbf{0.09160}$\,\pm\,$\textbf{0.00064} \\
+\multirow{4}{*}{Electricity} & 96 & 0.07306$\pm$0.00017 & 0.07397$\pm$0.00101 & 0.07405$\pm$0.00036 & \textbf{0.07216}$\pm$\textbf{0.00016} & 0.07631$\pm$0.00003 \\
+  & 192 & \textbf{0.07774}$\pm$\textbf{0.00007} & 0.08005$\pm$0.00117 & 0.07978$\pm$0.00047 & 0.08579$\pm$0.01483 & 0.08016$\pm$0.00001 \\
+  & 336 & \textbf{0.08267}$\pm$\textbf{0.00011} & 0.08719$\pm$0.00063 & 0.08349$\pm$0.00030 & 0.10648$\pm$0.00110 & 0.08486$\pm$0.00016 \\
+  & 720 & 0.09196$\pm$0.00019 & 0.09907$\pm$0.00092 & \textbf{0.09160}$\pm$\textbf{0.00064} & 0.09240$\pm$0.00040 & 0.09411$\pm$0.00021 \\
 \midrule
-\multicolumn{2}{l}{\textbf{1st Count}} & 25 & 1 & 1 & 0 & 1 \\
+\multicolumn{2}{l}{\textbf{1st Count}} & 25 & 0 & 1 & 1 & 1 \\
 \bottomrule
 \end{tabular*}
 \end{table*}
@@ -271,13 +288,13 @@ Dataset & $H$ & HDA-NQ (Ours) & DLinear-NQ & PatchTST-NQ & TimeMixer-NQ & iTrans
 \toprule
 Dataset & HDA-NQ & DLinear & PatchTST & TimeMixer & iTrans. \\
 \midrule
-ETTh1 & \textbf{0.4409} & $0.4621$ & $0.5514$ & $0.5319$ & $0.4784$ \\
-ETTh2 & \textbf{0.2933} & $0.3790$ & $0.4441$ & $0.5557$ & $0.4030$ \\
-ETTm1 & \textbf{0.3451} & $0.4268$ & $0.4346$ & $0.5265$ & $0.4167$ \\
-ETTm2 & \textbf{0.2363} & $0.3035$ & $0.2935$ & $0.3281$ & $0.3144$ \\
-Traffic & \textbf{0.2454} & $0.2696$ & $0.2794$ & $0.2731$ & $0.2711$ \\
-Weather & \textbf{0.3199} & $0.3664$ & $0.3608$ & $0.4054$ & $0.3544$ \\
-Electricity & \textbf{0.2647} & $0.2924$ & $0.3048$ & $0.2905$ & $0.2849$ \\
+ETTh1 & \textbf{0.4409} & 0.4621 & 0.5514 & 0.5319 & 0.4784 \\
+ETTh2 & \textbf{0.2933} & 0.3790 & 0.4441 & 0.5557 & 0.4030 \\
+ETTm1 & \textbf{0.3451} & 0.4268 & 0.4346 & 0.5265 & 0.4167 \\
+ETTm2 & \textbf{0.2363} & 0.3035 & 0.2935 & 0.3281 & 0.3144 \\
+Traffic & \textbf{0.2454} & 0.2696 & 0.2794 & 0.2731 & 0.2711 \\
+Weather & \textbf{0.3199} & 0.3664 & 0.3608 & 0.4054 & 0.3544 \\
+Electricity & \textbf{0.2647} & 0.2924 & 0.3048 & 0.2905 & 0.2849 \\
 \midrule
 \textbf{1st Count} & 7 & 0 & 0 & 0 & 0 \\
 \bottomrule
@@ -311,15 +328,15 @@ Figure~\ref{fig:forecasts} visualizes representative seven-quantile forecasts on
 \toprule
 Variant & Pinball & Crossing (\%) \\
 \midrule
-HDA-NQ (full) & \textbf{0.12966}$\,\pm\,$\textbf{0.00018} & $0$ \\
+HDA-NQ (full) & \textbf{0.12966}$\pm$\textbf{0.00018} & $0$ \\
 \midrule
-Fixed offsets & $0.13461\pm0.00147$ & $0$ \\
-Shared embedding & $0.13978\pm0.00065$ & $0$ \\
-Dense attention & $0.14158\pm0.00104$ & $0$ \\
-No correction & $0.13299\pm0.00073$ & $0$ \\
-Fixed + no corr. & $0.13452\pm0.00139$ & $0$ \\
-Independent head & $0.12997\pm0.00114$ & $9.81\times10^{-4}$ \\
-Without RevIN & $0.13195\pm0.00132$ & $0$ \\
+Fixed offsets & 0.13461$\pm$0.00147 & $0$ \\
+Shared embedding & 0.13978$\pm$0.00065 & $0$ \\
+Dense attention & 0.14158$\pm$0.00104 & $0$ \\
+No correction & 0.13299$\pm$0.00073 & $0$ \\
+Fixed + no corr. & 0.13452$\pm$0.00139 & $0$ \\
+Independent head & 0.12997$\pm$0.00114 & $9.81\times10^{-4}$ \\
+Without RevIN & 0.13195$\pm$0.00132 & $0$ \\
 \bottomrule
 \end{tabular*}
 \end{table}
@@ -356,11 +373,8 @@ Figure~\ref{fig:sampling-main} shows the relative pinball loss changes normalize
 
 At $H=96$, $K=8$ achieves the lowest mean pinball loss (0.12966, compared with 0.13010 for $K=4$ and 0.13015 for $K=12$). At $H=720$, increasing to $K=12$ yields a slight improvement (0.18630 vs.\ 0.18683), albeit with larger cross-seed variance. Increasing the offset bound from $a=0$ (fixed references) to $a=1.5$ consistently improves forecasting accuracy, and widening the bound to $a=3$ yields modest further reductions (0.12912 at $H=96$ and 0.18564 at $H=720$). Overall, HDA-NQ remains robust across a broad range of $(K,a)$ configurations, and we retain the validation-selected default ($K=8$, $a=1.5$) consistently across all multi-dataset experiments.
 
-\section{Conclusion and Future Work}
-In this paper, we presented HDA-NQ, a unified framework for long-term probabilistic time series forecasting that combines patch-based residual MLP encoding, horizon-con\-di\-tioned deformable attention, a gated historical correction pathway, and a median-an\-chored non-crossing quantile head. Across seven benchmark datasets, four prediction horizons, and three random seeds, HDA-NQ achieves the lowest mean test pinball loss in 25 of 28 settings and the lowest normalized 90\% interval score across all seven datasets, while strictly preventing quantile crossing without post-processing. Ablation and sensitivity studies further confirm the complementary roles of horizon-spe\-cific embeddings, bounded learnable sampling offsets, and direct historical correction.
-
-Several promising directions remain for future work. First, while structural positive-gap parameterization guarantees ordered quantiles, empirical coverage remains slightly below nominal levels at longer horizons; integrating distribution-free recalibration or conformal prediction into the framework is a natural next step to jointly achieve sharpness and finite-sample coverage guarantees. Second, HDA-NQ currently processes variables independently and outputs marginal quantiles; extending deformable retrieval with lightweight cross-variable interactions and joint multivariate uncertainty modeling could further benefit strongly coupled systems such as electricity and traffic networks. Finally, exploring horizon-adaptive normalization and broader cross-domain evaluation will help further generalize the framework to non-stationary real-world forecasting scenarios.
-
+\section{Conclusion}
+This paper presented HDA-NQ for long-term probabilistic time series forecasting, combining horizon-conditioned deformable attention, gated historical correction, and non-crossing quantile outputs. Across seven datasets, four prediction horizons, and three seeds, HDA-NQ achieves the lowest mean test pinball loss in 25 of 28 settings and the lowest horizon-averaged normalized 90\% interval score on all seven datasets. Component ablations support the roles of horizon conditioning and learned sampling. The quantile head guarantees ordered predictions, although empirical interval coverage remains below nominal levels. Future work will focus on improving interval calibration and incorporating cross-variable dependencies.
 
 \bibliographystyle{ACM-Reference-Format}
 \begingroup
