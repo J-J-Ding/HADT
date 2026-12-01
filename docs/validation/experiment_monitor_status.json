@@ -1,5 +1,5 @@
 {
-  "last_check": "2026-12-02T01:11:55.453550+08:00",
+  "last_check": "2026-12-02T01:42:11.510941+08:00",
   "primary_completed": 420,
   "primary_total": 420,
   "reviewer_progress": {
@@ -53,6 +53,6 @@
     "updated": 1795922873.288242
   },
   "interval_seconds": 1800,
-  "next_hourly_check_epoch": 1796146915.4535534,
+  "next_hourly_check_epoch": 1796148731.5109446,
   "model_api_calls": 0
 }
