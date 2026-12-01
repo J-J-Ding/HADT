@@ -1,6 +1,5 @@
 """Explicit model construction without dependencies on experiment scripts."""
 import inspect
-from torch import nn
 from utils.baseline_config import native_config
 from utils.losses import DEFAULT_QUANTILES
 
@@ -10,16 +9,10 @@ MODEL_NAMES = ('hadt_nq','hadt_detail') + EXTERNAL_MODELS + ('linear_nq','patch_
 
 def build_hadt(config, pred_len):
     from models.hadt_nq import HADTNQ
-    from layers.hadt_nq.residual_encoder import ResidualTokenBlock
     c=config['model']; p=dict(c.get('params',c))
     allowed=set(inspect.signature(HADTNQ).parameters)-{'seq_len','pred_len'}
     m=HADTNQ(seq_len=int(config['data']['seq_len']),pred_len=int(pred_len),
              **{k:v for k,v in p.items() if k in allowed})
-    kind=p.get('encoder_kind','transformer')
-    if kind=='mlp':
-        m.encoder=nn.Sequential(*[ResidualTokenBlock(m.d_model,p.get('d_ff',256),p.get('dropout',0.1)) for _ in range(p.get('e_layers',3))],nn.LayerNorm(m.d_model))
-    elif kind!='transformer':
-        raise ValueError('HADT encoder_kind must be transformer or mlp')
     m.ablation=config.get('ablation')
     m.model_name='hadt_nq';m.output_mode='quantile'
     return m

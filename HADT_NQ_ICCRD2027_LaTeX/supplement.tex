@@ -1,14 +1,23 @@
-\documentclass[manuscript,anonymous,review]{acmart}
-\settopmatter{printacmref=false,printfolios=true}
-\setcopyright{none}
-\renewcommand\footnotetextcopyrightpermission[1]{}
+\documentclass[manuscript]{acmart}
+% Conference information retained from the existing manuscript.
+% TODO: Confirm it against the organizer's final publication instructions.
 \acmConference[ICCRD 2027]{2027 19th International Conference on Computer Research and Development}{January 15--17, 2027}{Singapore}
+\acmBooktitle{2027 19th International Conference on Computer Research and Development (ICCRD 2027), January 15--17, 2027, Singapore}
+\acmYear{2027}
+\copyrightyear{2027}
+% TODO: Replace these fields with the values from the completed rights form.
+% Do not use the example DOI/ISBN/copyright assignment from the template.
+\setcopyright{none}
+\acmDOI{}
+\acmISBN{}
+\acmPrice{}
+% \acmSubmissionID{...}
 \usepackage{booktabs,mathtools}
-\setlength{\emergencystretch}{1em}
 \renewcommand{\thetable}{S\arabic{table}}
 \usepackage{longtable}
 \begin{document}
 \title{HDA-NQ: Supplementary Component Results}
+\author{Author information pending}
 \begin{abstract}
 This supplement reports complete ETTh1 component experiments, seven-dataset interval statistics, and the additional sampling, boundary, and calibration studies. Both studied ablation lengths are retained, including settings that reveal accuracy--detail and calibration--accuracy tradeoffs.
 \end{abstract}
@@ -20,8 +29,44 @@ The component study uses ETTh1, history length 336, prediction lengths 96 and 72
 
 The main text reports both studied prediction lengths in its grouped table and focuses on the 96-step event-error panel. Tables~\ref{tab:full-ablation} and \ref{tab:detail-ablation} retain complete absolute errors and crossing rates, including component changes that improve the longest-horizon loss. No uniform benefit across prediction lengths is implied.
 
-\input{results/supplement_full_ablation}
-\input{results/supplement_detail_ablation}
+\begin{table}[htbp]
+\centering\small
+\caption{Complete component pinball and crossing rates.}
+\label{tab:full-ablation}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Variant & Pinball 96 & Crossing 96 (\%) & Pinball 720 & Crossing 720 (\%) \\
+\midrule
+HDA-NQ (Ours) & $0.12966\pm0.00018$ & $0$ & $0.18683\pm0.00068$ & $0$ \\
+Fixed offsets & $0.13461\pm0.00147$ & $0$ & $0.18842\pm0.00098$ & $0$ \\
+Shared embedding & $0.13978\pm0.00065$ & $0$ & $0.18880\pm0.00201$ & $0$ \\
+Dense attention & $0.14158\pm0.00104$ & $0$ & $0.18971\pm0.00295$ & $0$ \\
+No correction & $0.13299\pm0.00073$ & $0$ & $0.18586\pm0.00090$ & $0$ \\
+Fixed + no corr. & $0.13452\pm0.00139$ & $0$ & $0.18783\pm0.00169$ & $0$ \\
+Independent head & $0.12997\pm0.00114$ & $9.81\times10^{-4}$ & $0.18591\pm0.00159$ & $1.91\times10^{-5}$ \\
+Without RevIN & $0.13195\pm0.00132$ & $0$ & $0.17932\pm0.00073$ & $0$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+\begin{table}[htbp]
+\centering\small
+\caption{Complete local-variation errors, mean $\pm$ sample SD.}
+\label{tab:detail-ablation}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Variant & $\Delta$MAE 96 & $\Delta$MAE 720 & Event MAE 96 & Event MAE 720 \\
+\midrule
+HDA-NQ (Ours) & $0.2466\pm0.0036$ & $0.2663\pm0.0012$ & $0.7147\pm0.0084$ & $0.8598\pm0.0097$ \\
+Fixed offsets & $0.2413\pm0.0005$ & $0.2659\pm0.0012$ & $0.7160\pm0.0037$ & $0.8634\pm0.0078$ \\
+Shared embedding & $0.2460\pm0.0011$ & $0.2661\pm0.0058$ & $0.7393\pm0.0118$ & $0.8615\pm0.0207$ \\
+Dense attention & $0.2506\pm0.0067$ & $0.2712\pm0.0020$ & $0.7421\pm0.0025$ & $0.8667\pm0.0032$ \\
+No correction & $0.2727\pm0.0026$ & $0.3087\pm0.0031$ & $0.7490\pm0.0041$ & $0.8405\pm0.0089$ \\
+Fixed + no corr. & $0.2665\pm0.0019$ & $0.2862\pm0.0014$ & $0.7488\pm0.0124$ & $0.8632\pm0.0241$ \\
+Independent head & $0.2473\pm0.0016$ & $0.2644\pm0.0027$ & $0.7156\pm0.0111$ & $0.8532\pm0.0082$ \\
+Without RevIN & $0.2507\pm0.0046$ & $0.2830\pm0.0006$ & $0.7253\pm0.0131$ & $0.8258\pm0.0029$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
 
 \begin{figure}[htbp]
 \centering
@@ -33,20 +78,144 @@ The main text reports both studied prediction lengths in its grouped table and f
 The main text focuses on the $H=96$ event-error panel after inspection. Figure~\ref{fig:complete-local-ablation} retains all four diagnostics. Negative changes indicate lower error than the full model; thus, the complete figure explicitly includes settings in which a component variant improves an individual metric. These effects do not establish a universal ranking among configurations.
 
 \section{Interpretation}
-\input{results/supplement_ablation_analysis}
+Learned positions reduce mean pinball relative to fixed references by 3.67\% at $H=96$ and 0.85\% at $H=720$. The corresponding reductions relative to a shared horizon embedding are 7.24\% and 1.05\%. Removing the correction raises first-difference error by 10.57\% and 15.94\%, respectively, but slightly improves 720-step pinball. Thus, preserving local variation does not guarantee a lower quantile loss. Independent outputs exhibit rare nonzero crossings and a slightly lower 720-step loss; the ordered head supplies a structural guarantee rather than a uniform accuracy advantage.
 The fixed-reference and correction removals also form a two-by-two comparison. Contributions can interact with the correction branch and prediction length, so separate configuration changes should not be interpreted as additive causal effects. Independent-head results are reported with pinball and crossing rate; interval scores are omitted because unordered endpoints need not define valid central intervals.
 
 The accompanying results files contain the complete unrounded component statistics, including sample standard deviations.
 \section{Complete Interval Statistics}
 Table~\ref{tab:full-intervals} expands the compact coverage and interval-score comparison in the main manuscript. All seven datasets, five models, four prediction lengths, and three seeds are included. We first average the four prediction lengths within each training seed, then compute the three-seed mean and sample standard deviation.
-\input{results/supplement_external_intervals}
+\begin{table}[t]
+\centering\small
+\caption{Interval statistics for the same completed settings as the main table. Mean $\pm$ sample SD over three seeds after averaging horizons within seed. Bold follows the main interval table.}
+\label{tab:full-intervals}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+Dataset & Model & PICP90 (\%) & PINAW90 & Norm. IS90 \\
+\midrule
+ETTh1 & HDA-NQ (Ours) & $85.09\pm0.30$ & $0.2971\pm0.0023$ & $\boldsymbol{0.4409\pm0.0002}$ \\
+ETTh1 & DLinear-NQ & $88.96\pm0.03$ & $0.3147\pm0.0005$ & $0.4621\pm0.0004$ \\
+ETTh1 & PatchTST-NQ & $79.06\pm2.48$ & $0.2789\pm0.0260$ & $0.5514\pm0.0164$ \\
+ETTh1 & TimeMixer-NQ & $\boldsymbol{90.13\pm1.88}$ & $0.4199\pm0.0114$ & $0.5319\pm0.0151$ \\
+ETTh1 & iTransformer-NQ & $82.74\pm1.16$ & $0.2759\pm0.0069$ & $0.4784\pm0.0099$ \\
+ETTh2 & HDA-NQ (Ours) & $86.94\pm0.22$ & $0.1945\pm0.0013$ & $\boldsymbol{0.2933\pm0.0008}$ \\
+ETTh2 & DLinear-NQ & $\boldsymbol{92.87\pm0.11}$ & $0.3148\pm0.0038$ & $0.3790\pm0.0038$ \\
+ETTh2 & PatchTST-NQ & $78.09\pm0.61$ & $0.2015\pm0.0021$ & $0.4441\pm0.0101$ \\
+ETTh2 & TimeMixer-NQ & $68.21\pm0.06$ & $0.1908\pm0.0087$ & $0.5557\pm0.0106$ \\
+ETTh2 & iTransformer-NQ & $85.59\pm0.88$ & $0.2482\pm0.0090$ & $0.4030\pm0.0015$ \\
+ETTm1 & HDA-NQ (Ours) & $86.82\pm0.01$ & $0.2336\pm0.0002$ & $\boldsymbol{0.3451\pm0.0011}$ \\
+ETTm1 & DLinear-NQ & $\boldsymbol{88.87\pm0.01}$ & $0.2611\pm0.0003$ & $0.4268\pm0.0003$ \\
+ETTm1 & PatchTST-NQ & $84.91\pm0.85$ & $0.2489\pm0.0128$ & $0.4346\pm0.0206$ \\
+ETTm1 & TimeMixer-NQ & $75.22\pm0.87$ & $0.2042\pm0.0061$ & $0.5265\pm0.0062$ \\
+ETTm1 & iTransformer-NQ & $86.15\pm0.08$ & $0.2457\pm0.0023$ & $0.4167\pm0.0007$ \\
+ETTm2 & HDA-NQ (Ours) & $87.99\pm0.09$ & $0.1573\pm0.0009$ & $\boldsymbol{0.2363\pm0.0007}$ \\
+ETTm2 & DLinear-NQ & $91.79\pm0.50$ & $0.2352\pm0.0050$ & $0.3035\pm0.0015$ \\
+ETTm2 & PatchTST-NQ & $90.50\pm0.22$ & $0.2142\pm0.0020$ & $0.2935\pm0.0029$ \\
+ETTm2 & TimeMixer-NQ & $82.12\pm0.83$ & $0.1699\pm0.0068$ & $0.3281\pm0.0127$ \\
+ETTm2 & iTransformer-NQ & $\boldsymbol{90.18\pm0.37}$ & $0.2236\pm0.0033$ & $0.3144\pm0.0012$ \\
+Traffic & HDA-NQ (Ours) & $88.25\pm0.40$ & $0.1300\pm0.0025$ & $\boldsymbol{0.2454\pm0.0004}$ \\
+Traffic & DLinear-NQ & $\boldsymbol{88.94\pm0.04}$ & $0.1395\pm0.0001$ & $0.2696\pm0.0002$ \\
+Traffic & PatchTST-NQ & $84.75\pm0.11$ & $0.1251\pm0.0006$ & $0.2794\pm0.0011$ \\
+Traffic & TimeMixer-NQ & $84.37\pm0.40$ & $0.1193\pm0.0005$ & $0.2731\pm0.0036$ \\
+Traffic & iTransformer-NQ & $87.92\pm0.11$ & $0.1488\pm0.0011$ & $0.2711\pm0.0006$ \\
+Weather & HDA-NQ (Ours) & $85.21\pm0.83$ & $0.1710\pm0.0032$ & $\boldsymbol{0.3199\pm0.0014}$ \\
+Weather & DLinear-NQ & $92.85\pm0.06$ & $0.2558\pm0.0013$ & $0.3664\pm0.0004$ \\
+Weather & PatchTST-NQ & $91.64\pm0.80$ & $0.2324\pm0.0120$ & $0.3608\pm0.0173$ \\
+Weather & TimeMixer-NQ & $\boldsymbol{91.16\pm0.74}$ & $0.2778\pm0.0205$ & $0.4054\pm0.0131$ \\
+Weather & iTransformer-NQ & $92.60\pm0.43$ & $0.2370\pm0.0063$ & $0.3544\pm0.0021$ \\
+Electricity & HDA-NQ (Ours) & $89.06\pm0.42$ & $0.1731\pm0.0025$ & $\boldsymbol{0.2647\pm0.0004}$ \\
+Electricity & DLinear-NQ & $\boldsymbol{90.27\pm0.05}$ & $0.1910\pm0.0002$ & $0.2924\pm0.0001$ \\
+Electricity & PatchTST-NQ & $88.36\pm0.91$ & $0.1829\pm0.0005$ & $0.3048\pm0.0116$ \\
+Electricity & TimeMixer-NQ & $87.51\pm0.20$ & $0.1694\pm0.0016$ & $0.2905\pm0.0003$ \\
+Electricity & iTransformer-NQ & $90.92\pm0.09$ & $0.1882\pm0.0009$ & $0.2849\pm0.0007$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
 \section{Additional Study Selection and Diagnostics}
 The calibration pilot temperature is fixed to 0.1. Among weights $\{0.1,1,10\}$, we first retain candidates whose validation pinball is at most 1.02 times the original ETTh1 $H=96$, seed-2024 reference. We choose the candidate with the lowest validation ACE, breaking ties by validation pinball and then smaller weight. The selected weight is 1; its validation pinball is 0.11660 versus 0.11582 for the reference. Weight 10 has lower validation ACE but fails the pinball tolerance. The selected weight is frozen across all six formal calibration runs, and no test score enters selection.
 
 Boundary-hit rate counts positions within $10^{-6}$ of either endpoint on the first, middle, and last test windows. Distinct sampling neighborhoods count different $\lfloor p\rfloor$ values per head and future step. Normalized entropy divides sampled-attention entropy by $\log K$. These are fixed-window diagnostics rather than population estimates or causal attribution. The interior grid also changes reference spacing, so its comparison does not isolate the effect of endpoint gradients.
 
-\input{results/reviewer_supplement}
+\section{Additional Sampling and Calibration Studies}
+All settings use the final ETTh1 configuration, $L=336$, $H=96/720$, and three seeds. Sampling count and offset range are varied one at a time. The interior grid spans $[0.5,N-1.5]$ rather than $[0,N-1]$. Each modified configuration is retrained; full and fixed-offset reference models are reused. Boundary diagnostics average the same first, middle, and last test windows over all variables, steps, heads, and seeds. Bold marks the lowest mean pinball; boundary rates are behavioral diagnostics rather than an optimization objective.
+\begin{table}[htbp]
+\centering\small
+\caption{Sampling and boundary comparisons.}
+\label{tab:reviewer-sampling}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Variant & Pinball 96 & Boundary 96 (\%) & Pinball 720 & Boundary 720 (\%) \\
+\midrule
+HDA-NQ (Ours) & $0.12966\pm0.00018$ & $15.95\pm0.47$ & $0.18683\pm0.00068$ & $15.07\pm1.27$ \\
+Fixed offsets & $0.13461\pm0.00147$ & $25.00\pm0.00$ & $0.18842\pm0.00098$ & $25.00\pm0.00$ \\
+K=4 & $0.13010\pm0.00060$ & $33.17\pm2.06$ & $0.18876\pm0.00118$ & $29.24\pm1.57$ \\
+K=12 & $0.13015\pm0.00126$ & $10.52\pm0.47$ & $0.18630\pm0.00329$ & $10.06\pm0.42$ \\
+Offset=0.5 & $0.13117\pm0.00071$ & $14.62\pm0.34$ & $0.18827\pm0.00083$ & $14.36\pm0.35$ \\
+Offset=3 & $\boldsymbol{0.12912\pm0.00050}$ & $16.53\pm1.08$ & $\boldsymbol{0.18564\pm0.00109}$ & $16.07\pm0.23$ \\
+Interior grid & $0.12958\pm0.00063$ & $4.16\pm0.16$ & $0.18575\pm0.00067$ & $2.69\pm0.22$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+The calibration regularizer uses $\operatorname{mean}_{c,q}(\widehat c_{cq}-\tau_q)^2$, where $\widehat c_{cq}=\operatorname{mean}_{b,h}\sigma((\widehat Q_{bhcq}-Y_{bhc})/0.1)$. The weight $\lambda=1$ is selected only on ETTh1 $H=96$, seed 2024 validation, from three eight-epoch pilots, then frozen across both formal horizons and all seeds. Validation pinball selects checkpoints in every run. ACE uses hard-threshold quantile coverage averaged separately over variables and quantiles; it is a marginal diagnostic, not a conditional coverage guarantee. Bold denotes lower pinball, ACE, or interval score, and coverage closest to 90 percent. Width alone is not ranked.
+\begin{table}[htbp]
+\centering\small
+\caption{Calibration-loss comparison.}
+\label{tab:reviewer-calibration}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+$H$ & Variant & Pinball & ACE & PICP90 (\%) & PINAW90 & Norm. IS90 \\
+\midrule
+96 & HDA-NQ (Ours) & $\boldsymbol{0.12966\pm0.00018}$ & $0.0335\pm0.0023$ & $86.21\pm1.10$ & $0.2532\pm0.0083$ & $\boldsymbol{0.3669\pm0.0014}$ \\
+96 & Calibration loss & $0.12985\pm0.00038$ & $\boldsymbol{0.0271\pm0.0047}$ & $\boldsymbol{87.49\pm1.87}$ & $0.2610\pm0.0149$ & $0.3699\pm0.0040$ \\
+720 & HDA-NQ (Ours) & $\boldsymbol{0.18683\pm0.00068}$ & $\boldsymbol{0.0631\pm0.0019}$ & $82.97\pm1.06$ & $0.3564\pm0.0065$ & $\boldsymbol{0.5514\pm0.0011}$ \\
+720 & Calibration loss & $0.18760\pm0.00139$ & $0.0648\pm0.0037$ & $\boldsymbol{83.39\pm0.97}$ & $0.3601\pm0.0115$ & $0.5576\pm0.0103$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+\begin{figure}[htbp]\centering\includegraphics[width=.95\linewidth]{figures/reviewer_sampling.pdf}\caption{Sampling configuration sensitivity on ETTh1.}\label{fig:reviewer-sampling}\end{figure}
+\begin{figure}[htbp]\centering\includegraphics[width=.95\linewidth]{figures/reviewer_calibration.pdf}\caption{Quantile coverage with and without calibration regularization.}\label{fig:reviewer-calibration}\end{figure}
 \section{Complete Median Point-Forecast Results}
 The quantile models and their checkpoints are unchanged. Errors use training-standardized units and all test windows, future steps, and variables. Every setting contains three seeds. MAE and RMSE are reported separately at each prediction length; bold marks the lowest unrounded mean for each metric.
-\input{results/supplement_median_point}
+\begingroup\small
+\setlength{\tabcolsep}{3pt}
+\begin{longtable}{@{}llrrrrr@{}}
+\caption{Median point errors at every prediction length: MAE above RMSE, each as mean $\pm$ sample SD over three seeds.}\label{tab:median-point-full}\\
+\toprule
+Dataset & $H$ & HDA-NQ (Ours) & DLinear-NQ & PatchTST-NQ & TimeMixer-NQ & iTransformer-NQ \\
+\midrule
+\endfirsthead
+\toprule
+Dataset & $H$ & HDA-NQ (Ours) & DLinear-NQ & PatchTST-NQ & TimeMixer-NQ & iTransformer-NQ \\
+\midrule
+\endhead
+ETTh1 & 96 & \shortstack{$0.4422\pm0.0014$\\$\boldsymbol{0.6455\pm0.0007}$} & \shortstack{$\boldsymbol{0.4344\pm0.0003}$\\$0.6484\pm0.0001$} & \shortstack{$0.5401\pm0.0586$\\$0.7326\pm0.0562$} & \shortstack{$0.6421\pm0.0453$\\$0.8378\pm0.0557$} & \shortstack{$0.4629\pm0.0059$\\$0.6658\pm0.0089$} \\
+ETTh1 & 192 & \shortstack{$0.4768\pm0.0016$\\$0.6821\pm0.0028$} & \shortstack{$\boldsymbol{0.4694\pm0.0002}$\\$\boldsymbol{0.6810\pm0.0001}$} & \shortstack{$0.5421\pm0.0108$\\$0.7388\pm0.0130$} & \shortstack{$0.6644\pm0.0251$\\$0.8532\pm0.0258$} & \shortstack{$0.5074\pm0.0040$\\$0.7091\pm0.0051$} \\
+ETTh1 & 336 & \shortstack{$0.5170\pm0.0055$\\$0.7238\pm0.0064$} & \shortstack{$\boldsymbol{0.5026\pm0.0003}$\\$\boldsymbol{0.7119\pm0.0001}$} & \shortstack{$0.6156\pm0.0981$\\$0.8280\pm0.1103$} & \shortstack{$0.6628\pm0.0171$\\$0.8485\pm0.0167$} & \shortstack{$0.5582\pm0.0042$\\$0.7614\pm0.0073$} \\
+ETTh1 & 720 & \shortstack{$0.6156\pm0.0024$\\$0.8255\pm0.0023$} & \shortstack{$\boldsymbol{0.5824\pm0.0008}$\\$\boldsymbol{0.7880\pm0.0010}$} & \shortstack{$0.6820\pm0.0072$\\$0.8937\pm0.0129$} & \shortstack{$0.7018\pm0.0243$\\$0.9024\pm0.0353$} & \shortstack{$0.6346\pm0.0022$\\$0.8315\pm0.0082$} \\
+ETTh2 & 96 & \shortstack{$0.3098\pm0.0006$\\$\boldsymbol{0.4635\pm0.0012}$} & \shortstack{$\boldsymbol{0.3084\pm0.0014}$\\$0.4645\pm0.0020$} & \shortstack{$0.3612\pm0.0092$\\$0.5195\pm0.0085$} & \shortstack{$0.3776\pm0.0043$\\$0.5403\pm0.0053$} & \shortstack{$0.3541\pm0.0103$\\$0.5282\pm0.0121$} \\
+ETTh2 & 192 & \shortstack{$0.3507\pm0.0036$\\$0.5212\pm0.0058$} & \shortstack{$\boldsymbol{0.3414\pm0.0014}$\\$\boldsymbol{0.5124\pm0.0028}$} & \shortstack{$0.3973\pm0.0062$\\$0.5613\pm0.0097$} & \shortstack{$0.4281\pm0.0038$\\$0.5994\pm0.0039$} & \shortstack{$0.4017\pm0.0091$\\$0.5829\pm0.0065$} \\
+ETTh2 & 336 & \shortstack{$0.3844\pm0.0011$\\$0.5662\pm0.0017$} & \shortstack{$\boldsymbol{0.3668\pm0.0007}$\\$\boldsymbol{0.5454\pm0.0023}$} & \shortstack{$0.4366\pm0.0050$\\$0.5989\pm0.0070$} & \shortstack{$0.4723\pm0.0025$\\$0.6451\pm0.0053$} & \shortstack{$0.4655\pm0.0052$\\$0.6580\pm0.0078$} \\
+ETTh2 & 720 & \shortstack{$0.4211\pm0.0038$\\$0.6164\pm0.0034$} & \shortstack{$\boldsymbol{0.4124\pm0.0028}$\\$\boldsymbol{0.5924\pm0.0022}$} & \shortstack{$0.6806\pm0.0179$\\$0.9130\pm0.0149$} & \shortstack{$0.8426\pm0.0461$\\$1.1097\pm0.0566$} & \shortstack{$0.5342\pm0.0037$\\$0.7369\pm0.0069$} \\
+ETTm1 & 96 & \shortstack{$\boldsymbol{0.3593\pm0.0007}$\\$\boldsymbol{0.5676\pm0.0003}$} & \shortstack{$0.3678\pm0.0002$\\$0.5775\pm0.0002$} & \shortstack{$0.3894\pm0.0043$\\$0.5892\pm0.0051$} & \shortstack{$0.4451\pm0.0077$\\$0.6482\pm0.0051$} & \shortstack{$0.3898\pm0.0058$\\$0.5941\pm0.0127$} \\
+ETTm1 & 192 & \shortstack{$\boldsymbol{0.3974\pm0.0021}$\\$\boldsymbol{0.6122\pm0.0022}$} & \shortstack{$0.4006\pm0.0000$\\$0.6280\pm0.0001$} & \shortstack{$0.4207\pm0.0064$\\$0.6217\pm0.0029$} & \shortstack{$0.4874\pm0.0089$\\$0.6886\pm0.0052$} & \shortstack{$0.4246\pm0.0034$\\$0.6440\pm0.0038$} \\
+ETTm1 & 336 & \shortstack{$\boldsymbol{0.4287\pm0.0019}$\\$\boldsymbol{0.6472\pm0.0018}$} & \shortstack{$0.4328\pm0.0005$\\$0.6695\pm0.0014$} & \shortstack{$0.5463\pm0.1657$\\$0.7553\pm0.1639$} & \shortstack{$0.5519\pm0.0132$\\$0.7450\pm0.0079$} & \shortstack{$0.4592\pm0.0015$\\$0.6974\pm0.0085$} \\
+ETTm1 & 720 & \shortstack{$0.4765\pm0.0028$\\$\boldsymbol{0.6956\pm0.0035}$} & \shortstack{$\boldsymbol{0.4710\pm0.0003}$\\$0.7008\pm0.0000$} & \shortstack{$0.4949\pm0.0043$\\$0.6975\pm0.0105$} & \shortstack{$0.5649\pm0.0041$\\$0.7640\pm0.0020$} & \shortstack{$0.4999\pm0.0048$\\$0.7293\pm0.0056$} \\
+ETTm2 & 96 & \shortstack{$\boldsymbol{0.2485\pm0.0011}$\\$\boldsymbol{0.3829\pm0.0006}$} & \shortstack{$0.2523\pm0.0038$\\$0.3864\pm0.0039$} & \shortstack{$0.2542\pm0.0051$\\$0.3969\pm0.0098$} & \shortstack{$0.2753\pm0.0020$\\$0.4218\pm0.0025$} & \shortstack{$0.2651\pm0.0032$\\$0.4056\pm0.0010$} \\
+ETTm2 & 192 & \shortstack{$0.2803\pm0.0005$\\$0.4286\pm0.0014$} & \shortstack{$\boldsymbol{0.2796\pm0.0030}$\\$\boldsymbol{0.4271\pm0.0032}$} & \shortstack{$0.2869\pm0.0019$\\$0.4416\pm0.0034$} & \shortstack{$0.3326\pm0.0239$\\$0.4878\pm0.0219$} & \shortstack{$0.3020\pm0.0006$\\$0.4703\pm0.0053$} \\
+ETTm2 & 336 & \shortstack{$0.3095\pm0.0012$\\$0.4709\pm0.0032$} & \shortstack{$\boldsymbol{0.3062\pm0.0024}$\\$\boldsymbol{0.4670\pm0.0034}$} & \shortstack{$0.3238\pm0.0066$\\$0.4835\pm0.0011$} & \shortstack{$0.3799\pm0.0104$\\$0.5530\pm0.0056$} & \shortstack{$0.3340\pm0.0020$\\$0.5174\pm0.0045$} \\
+ETTm2 & 720 & \shortstack{$0.3513\pm0.0012$\\$0.5310\pm0.0019$} & \shortstack{$\boldsymbol{0.3471\pm0.0005}$\\$\boldsymbol{0.5296\pm0.0009}$} & \shortstack{$0.3706\pm0.0057$\\$0.5481\pm0.0016$} & \shortstack{$0.4264\pm0.0231$\\$0.6203\pm0.0348$} & \shortstack{$0.3742\pm0.0013$\\$0.5696\pm0.0035$} \\
+Traffic & 96 & \shortstack{$0.2727\pm0.0001$\\$0.6444\pm0.0005$} & \shortstack{$0.2721\pm0.0003$\\$0.6500\pm0.0000$} & \shortstack{$0.2874\pm0.0020$\\$0.6376\pm0.0032$} & \shortstack{$\boldsymbol{0.2721\pm0.0104}$\\$\boldsymbol{0.6237\pm0.0106}$} & \shortstack{$0.3065\pm0.0222$\\$0.6377\pm0.0168$} \\
+Traffic & 192 & \shortstack{$0.2819\pm0.0007$\\$0.6552\pm0.0001$} & \shortstack{$\boldsymbol{0.2764\pm0.0003}$\\$0.6584\pm0.0004$} & \shortstack{$0.2915\pm0.0027$\\$0.6487\pm0.0022$} & \shortstack{$0.2788\pm0.0007$\\$\boldsymbol{0.6360\pm0.0021}$} & \shortstack{$0.3018\pm0.0233$\\$0.6461\pm0.0164$} \\
+Traffic & 336 & \shortstack{$0.2894\pm0.0003$\\$0.6666\pm0.0003$} & \shortstack{$\boldsymbol{0.2825\pm0.0003}$\\$0.6662\pm0.0004$} & \shortstack{$0.2969\pm0.0023$\\$\boldsymbol{0.6569\pm0.0022}$} & \shortstack{$0.2985\pm0.0055$\\$0.6633\pm0.0068$} & \shortstack{$0.3327\pm0.0021$\\$0.6750\pm0.0028$} \\
+Traffic & 720 & \shortstack{$0.3068\pm0.0012$\\$0.6878\pm0.0006$} & \shortstack{$\boldsymbol{0.2998\pm0.0002}$\\$0.6849\pm0.0001$} & \shortstack{$0.3141\pm0.0015$\\$0.6859\pm0.0039$} & \shortstack{$0.3099\pm0.0069$\\$0.6783\pm0.0056$} & \shortstack{$0.3123\pm0.0016$\\$\boldsymbol{0.6705\pm0.0015}$} \\
+Weather & 96 & \shortstack{$\boldsymbol{0.1841\pm0.0011}$\\$0.3852\pm0.0011$} & \shortstack{$0.2159\pm0.0000$\\$0.4249\pm0.0023$} & \shortstack{$0.1940\pm0.0024$\\$\boldsymbol{0.3840\pm0.0004}$} & \shortstack{$0.2402\pm0.0047$\\$0.4253\pm0.0033$} & \shortstack{$0.2075\pm0.0004$\\$0.4019\pm0.0047$} \\
+Weather & 192 & \shortstack{$\boldsymbol{0.2287\pm0.0006}$\\$\boldsymbol{0.4390\pm0.0001}$} & \shortstack{$0.2529\pm0.0013$\\$0.4645\pm0.0009$} & \shortstack{$0.2379\pm0.0036$\\$0.4391\pm0.0044$} & \shortstack{$0.2884\pm0.0034$\\$0.4835\pm0.0020$} & \shortstack{$0.2538\pm0.0015$\\$0.4542\pm0.0043$} \\
+Weather & 336 & \shortstack{$\boldsymbol{0.2729\pm0.0016}$\\$\boldsymbol{0.4998\pm0.0026}$} & \shortstack{$0.2928\pm0.0009$\\$0.5085\pm0.0001$} & \shortstack{$0.3463\pm0.1106$\\$0.5547\pm0.1085$} & \shortstack{$0.4187\pm0.0644$\\$0.6058\pm0.0553$} & \shortstack{$0.2986\pm0.0147$\\$0.5051\pm0.0060$} \\
+Weather & 720 & \shortstack{$\boldsymbol{0.3272\pm0.0012}$\\$0.5736\pm0.0029$} & \shortstack{$0.3436\pm0.0011$\\$0.5662\pm0.0004$} & \shortstack{$0.3529\pm0.0360$\\$0.5696\pm0.0187$} & \shortstack{$0.4715\pm0.0094$\\$0.6616\pm0.0069$} & \shortstack{$0.3535\pm0.0017$\\$\boldsymbol{0.5588\pm0.0017}$} \\
+Electricity & 96 & \shortstack{$0.2384\pm0.0007$\\$0.3783\pm0.0007$} & \shortstack{$0.2355\pm0.0002$\\$0.3752\pm0.0001$} & \shortstack{$\boldsymbol{0.2231\pm0.0008}$\\$\boldsymbol{0.3606\pm0.0003}$} & \shortstack{$0.2305\pm0.0036$\\$0.3647\pm0.0034$} & \shortstack{$0.2300\pm0.0012$\\$0.3675\pm0.0021$} \\
+Electricity & 192 & \shortstack{$0.2533\pm0.0002$\\$0.3989\pm0.0005$} & \shortstack{$\boldsymbol{0.2480\pm0.0001}$\\$0.3932\pm0.0002$} & \shortstack{$0.2669\pm0.0488$\\$0.4174\pm0.0559$} & \shortstack{$0.2500\pm0.0039$\\$0.3940\pm0.0029$} & \shortstack{$0.2487\pm0.0017$\\$\boldsymbol{0.3930\pm0.0026}$} \\
+Electricity & 336 & \shortstack{$0.2700\pm0.0002$\\$0.4197\pm0.0003$} & \shortstack{$0.2642\pm0.0005$\\$0.4124\pm0.0001$} & \shortstack{$0.3373\pm0.0024$\\$0.4970\pm0.0045$} & \shortstack{$0.2749\pm0.0026$\\$0.4213\pm0.0021$} & \shortstack{$\boldsymbol{0.2622\pm0.0010}$\\$\boldsymbol{0.4070\pm0.0022}$} \\
+Electricity & 720 & \shortstack{$0.3014\pm0.0004$\\$0.4638\pm0.0011$} & \shortstack{$0.2965\pm0.0011$\\$0.4524\pm0.0005$} & \shortstack{$\boldsymbol{0.2924\pm0.0017}$\\$0.4463\pm0.0013$} & \shortstack{$0.3141\pm0.0025$\\$0.4699\pm0.0045$} & \shortstack{$0.2924\pm0.0017$\\$\boldsymbol{0.4418\pm0.0028}$} \\
+\bottomrule
+\end{longtable}
+\endgroup
 \end{document}

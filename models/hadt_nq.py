@@ -1,9 +1,10 @@
+import math
 import torch
 import torch.nn as nn
 
 from utils.revin import RevINNoAffine
 from layers.hadt_nq.patch_embedding import OverlappingPatchEmbedding
-from layers.hadt_nq.transformer_encoder import TemporalTransformerEncoder
+from layers.hadt_nq.encoder import build_encoder
 from layers.hadt_nq.horizon_deformable import (
     HorizonDeformableAttention,
     derive_n_points,
@@ -40,6 +41,10 @@ class HADTNQ(nn.Module):
         gradient_checkpointing=True,
         min_quantile_gap=1e-4,
         quantiles=(0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95),
+        encoder_kind="transformer",
+        local_kernel=3,
+        median_skip="none",
+        skip_dropout=0.0,
     ):
         super().__init__()
 
@@ -77,12 +82,9 @@ class HADTNQ(nn.Module):
         self.n_points = resolved_k
         self.d_model = int(d_model)
 
-        self.encoder = TemporalTransformerEncoder(
-            d_model=d_model,
-            n_heads=n_heads,
-            e_layers=e_layers,
-            d_ff=d_ff,
-            dropout=dropout,
+        self.encoder_kind = encoder_kind
+        self.encoder = build_encoder(
+            encoder_kind, d_model, n_heads, e_layers, d_ff, dropout, local_kernel
         )
 
         self.decoder = HorizonDeformableAttention(
@@ -100,6 +102,21 @@ class HADTNQ(nn.Module):
             d_model=d_model,
             min_gap=min_quantile_gap,
         )
+
+        # Direct history-to-horizon correction, shared by all quantiles.
+        self.median_skip_kind = median_skip
+        self.skip_projection = None
+        if median_skip not in ("none", "linear", "seasonal"):
+            raise ValueError("Unknown median_skip")
+        if median_skip != "none":
+            self.skip_projection = nn.Linear(self.seq_len, self.pred_len, bias=False)
+            nn.init.zeros_(self.skip_projection.weight)
+            if median_skip == "seasonal":
+                with torch.no_grad():
+                    h = torch.arange(self.pred_len)
+                    self.skip_projection.weight[h, self.seq_len - 24 + h % 24] = 1
+            self.skip_gate = nn.Parameter(torch.tensor(math.atanh(.2)))
+            self.skip_dropout = nn.Dropout(skip_dropout)
 
     def forward(self, x, return_aux=False, intervention=None):
         if x.ndim != 3:
@@ -136,6 +153,16 @@ class HADTNQ(nn.Module):
 
         quantiles = self.revin.denormalize(q_norm, mean, std)
 
+        correction = None
+        if self.skip_projection is not None:
+            history = x_norm.transpose(1, 2).reshape(batch_size * channels, seq_len)
+            correction = self.skip_projection(self.skip_dropout(history))
+            correction = (.5 * torch.tanh(self.skip_gate)) * correction.reshape(
+                batch_size, channels, self.pred_len
+            ).permute(0, 2, 1)
+            correction = correction * std
+            quantiles = quantiles + correction.unsqueeze(-1)
+
         if not return_aux:
             return quantiles
 
@@ -159,4 +186,6 @@ class HADTNQ(nn.Module):
             "n_patches": self.n_patches,
             "n_points": self.n_points,
         }
+        if correction is not None:
+            aux["median_skip"] = correction
         return quantiles, aux

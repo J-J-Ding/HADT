@@ -1,8 +1,0 @@
-{
-  "status": "passed",
-  "formal_runs": 36,
-  "pilots": 3,
-  "reused_evaluations": 12,
-  "source_sha256": "64ce4ffc4aceff3dedbfb9abd60a2796b491a8edf8c808cbbcdc8996011f4f57",
-  "selection_sha256": "dca92a1b4a09d54a11ff7d53b19858fd34800aed443624140b358b8a5d7fbd40"
-}

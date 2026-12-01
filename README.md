@@ -1,5 +1,39 @@
 # HADT-NQ: Independent Research Codebase
 
+## 最新模型与直接训练入口（2026-12-01）
+
+主模型已整合到 `models/hadt_nq.py`。最新配置 `configs/hadt_latest.yaml` 显式指定
+`encoder_kind: mlp`：RevIN → patch embedding → 两层残差 MLP（64→128→64）
+→ horizon deformable decoder → 有序分位数头 → 撤销 RevIN → 门控历史修正。
+MLP 定义在 `layers/hadt_nq/encoder.py`；历史修正为历史到预测长度的线性投影，
+对所有分位数加同一修正量。`models/hadt_detail.py` 保留为旧配置兼容入口。
+
+```bash
+# 默认 ETTh1 / H96 / seed2024，训练、验证选优、测试并保存图表
+python scripts/train_hadt.py
+
+# 指定 GPU、预测长度或训练轮数（默认上限30轮、早停7轮）
+CUDA_VISIBLE_DEVICES=3 python scripts/train_hadt.py --device cuda:0 --pred-len 192 --seed 2025
+python scripts/train_hadt.py --epochs 1
+
+# 无需读取数据的前向、反向检查
+python scripts/train_hadt.py --smoke --device cpu
+```
+
+使用本机已有环境时，可将 `python` 换成
+`/home/dingjunjie/anaconda3/envs/djjTF/bin/python`。
+脚本可从任意工作目录启动，默认读取仓库 `dataset/` 中的数据。
+每次运行自动生成独立名称，结果保存至
+`outputs/hadt_latest_<时间>/hadt_nq/linear_skip/<数据集>/H<长度>/seed<种子>/`，
+包含实际配置、训练日志、最佳检查点、测试指标和图表。
+可用 `--run-name` 指定运行名，用 `--dataset` 选择配置中已有的数据集。
+
+旧 `configs/default.yaml` 和无 encoder 类型的历史配置仍默认 Transformer，
+避免悄悄改变历史实验含义；最新训练请使用上述脚本或 `configs/hadt_latest.yaml`。
+整合保留参数名称和检查点加载兼容性，但直接构造 MLP 改变了随机数消耗顺序，
+因此相同 seed 重新训练不保证逐位复现整合前的结果。已有实验记录未改写。
+
+
 2026-11-26：ETTh1四预测长度优化已完成，统一历史窗口336，新增局部卷积及中位数残差候选，三种子确认与完整测试。推荐配置为`configs/optimized_etth1.yaml`；各H精度配置另见`configs/optimized_etth1_H*_accuracy.yaml`。结果、取舍和复现命令见 [ETTh1优化说明](docs/ETTH1_OPTIMIZATION.md)。
 
 2026-11-26：已按 [V1规范](specs/V1-项目结构重构与四类外部基线接入.md) 重构模型目录，并接入 PatchTST、TimeMixer、DLinear、iTransformer 官方点预测主干。四者均在原始点预测头之后追加与 HADT 相同的非交叉分位数头。运行、来源与验证说明见 [外部基线接入说明](docs/BASELINE_INTEGRATION.md)。本次单轮集成试跑不属于正式论文基准实验。

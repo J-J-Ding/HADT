@@ -1,55 +1,61 @@
-# HADT-NQ 论文修订版
+# ICCRD 2027 论文源文件
 
-入口：`main.tex`；编译结果：`main.pdf`；完整消融补充材料为 `supplement.tex` / `supplement.pdf`。保留ACM sigconf匿名评审模板，按Introduction、Related Work、Method、Experiments、Conclusion组织。
+正文入口为 `main.tex`，按组委会提供的 `sample-sigconf.tex` 使用
+`\documentclass[sigconf]{acmart}` 正式双栏排版，已移除匿名、review 选项。
+模板要求修改后的文件使用不同名称，因此成稿沿用 `main.tex`。
+正文、图表、实验数值及参考文献沿用现有稿件；共同历史修正的文字已明确为直接历史到未来支路。
 
-## 模型与实验范围
+## 文件
 
-- 正文模型HADT-NQ为最终统一linear_skip配置：两层D64残差MLP、预测步条件化可变形解码器、有序头和共同历史修正。
-- 主比较覆盖ETTh1、ETTh2、ETTm1、ETTm2、Traffic、Weather、Electricity，历史336，预测96/192/336/720，5个模型，每组3种子，共420次完整测试。
-- 外部baseline为DLinear-NQ、PatchTST-NQ、TimeMixer-NQ、iTransformer-NQ，保留已有点预测主干并接入共同分位数输出参数化。
-- ETTh1另有6个消融变体、2个预测长度、3种子，共36组新增训练。
-- 全部追加训练共456组：12个验证学习率预实验、336组外部baseline、72组新增数据集最终模型、36组消融；复用12组已冻结最终模型结果。
-- 正文只描述最终模型。旧七数据集三层MLP研究和Transformer结果保留作历史记录，不混入本稿比较。
-- ETT使用60/20/20、其他数据集使用70/10/20时间比例划分，与常见固定月份协议不同，不混用公开leaderboard分数。
+- `main.tex` / `main.pdf`：完整正文与编译结果；会议元数据、全部章节、表格及分析均写在这一个 TeX 文件中。
+- `figures/`：实际引用的图片。
+- `references.bib`：参考文献。
+- `supplement.tex` / `supplement.pdf`：独立单文件补充材料，包含完整消融、区间和点预测等结果。
+- `acmart.cls`、`ACM-Reference-Format.bst`：项目已有模板依赖。
+- `build.sh`、`compile_windows.bat`：编译入口。
 
-## 来源与复现
+组委会本次提供的是 `.tex` 示例文件，没有提供新版 `.cls` / `.bst`；
+当前保留项目已有的 acmart v1.71，不把示例文件的更新等同于文档类升级。
 
-- `results/completion_audit.json`：最终结构补实验及校验完成凭证。
-- `results/completion_baseline_aggregates.csv`、`completion_ablation_aggregates.csv`：新实验完整统计。
-- `results/revision_sources.json`：新版图表来源指纹。
-- `results/reference_audit.md`：原15篇文献核验；`reference_additions_20261126.json`：新增5篇官方来源。
-- `results/revision_validation.json`：最终编译、引用和完整性核验。
-- 完整检查点和训练记录位于项目根目录 `outputs/`；交付包不包含大型检查点或数据集。
+## 编译
 
-使用djjTF环境，依次执行：
+Linux/macOS，在本目录运行：
 
 ```bash
-python scripts/complete_paper_experiments.py
-python scripts/extend_paper_datasets.py
-python scripts/prepare_revised_paper.py
-python scripts/finish_paper_completion.py
-TECTONIC_OFFLINE=1 ./scripts/build_paper.sh
-TECTONIC_OFFLINE=1 ./scripts/build_paper.sh HADT_NQ_ICCRD2027_LaTeX/supplement.tex
+bash build.sh
 ```
 
-旧版自动导出器和交付ZIP保留作历史记录，不用于重建本修订稿。不要在补实验进行中改动冻结的模型、配置或控制器代码。
+本仓库优先使用 `.tools/tectonic/tectonic`，也可使用 PATH 中的 Tectonic，
+或回退到安装了 acmart 依赖的 pdflatex/BibTeX。
+已有缓存时可设置 `TECTONIC_OFFLINE=1`。脚本编译正文及补充材料，
+将 PDF 放回本目录，辅助文件使用临时目录。
+Windows 安装 TeX Live 或 MiKTeX 后，运行 `compile_windows.bat` 编译正文。
 
-## 图件
+## 提交前待填
 
-正文使用 `figures/revised_architecture.pdf`、`revised_forecasts.pdf`、`revised_calibration.pdf` 和 `revised_attention.pdf`，对应框架、完整长度预测、完整测试覆盖率及固定窗口机制汇总。均有矢量与预览文件。详细讲解框架为 `paper_architecture_detailed.pdf`，附可编辑SVG。
+`main.tex` 和 `supplement.tex` 的作者字段目前显式标为 `Author information pending`。
+请填写真实姓名、单位、城市、国家和邮箱；多作者按模板追加 `\author` / `\affiliation`。
+两个 TeX 文件开头的会议日期和地点沿用原稿，待组委会确认；
+版权归属、DOI、ISBN、价格及投稿编号按正式通知或版权表补齐。
+目前没有使用示例作者、示例 DOI 或示例 ISBN；`setcopyright{none}` 仅为待填状态。
+完成这些字段后应重新编译，作者数量会影响分页。模板本身没有给出会议页数限制，未自行删减实验内容。
 
-原稿备份：项目 `outputs/paper_revision_20261126/before/`，保留用户此前修改。
+## 清理与归档
 
+迁移前完整文件和原始新模板备份在项目根目录：
+`outputs/paper_template_archive/20261201_115333/before/`。
+同级 `migration.json` 记录保留及移出文件。
+重复模板、旧版图件、未引用结果、审计统计、旧源码 ZIP 和编译缓存已移出本投稿目录。
+训练记录、数据与模型代码未作修改。
 
-## 脱离AI会话的自动执行
+正文和补充材料分别为单文件，不再使用 `\input` 拆分章节和表格。
+参考文献仍由 `references.bib` 管理，图片保留在 `figures/`。
+合并前版本已备份至项目根目录 `outputs/paper_template_archive/single_file_20261201_115646/before/`。
 
-训练与监督均为本机Python进程，不调用OpenAI API。独立会话监督程序为 `scripts/paper_background_supervisor.py`，自动接续训练队列，并在实验齐全后执行结果核验、绘图、正文及补充材料编译、10页上限和引用检查、LaTeX交付包生成。
+## 七分位数预测图
 
-实时进度：项目 `outputs/paper_revision_20261126/progress.html`。
-监督状态：`outputs/paper_revision_20261126/supervisor_status.json`。
-完成状态：`outputs/paper_revision_20261126/finalization_progress.json`。
-
-若本机程序异常，监督程序最多自动恢复三次，复用已完成且通过哈希检查的实验。未完成的单组训练会重新执行，不承诺从中断批次继续。遇到持续训练或版面错误，状态会标为需要处理并保留日志。服务器关机或所有监督进程被终止时，自动执行会停止。
-
-
-2026-11-27训练预算调整：Traffic、Weather、Electricity的所有模型和预测长度统一上限10轮；ETT四数据集仍为30轮，保留验证早停及最佳权重。原冻结协议保存在protocol.json，新生效协议为protocol_v2.json，调整记录为epoch_cap_amendment.json。四组已开始的训练从保存的最佳检查点接续；旧检查点没有RNG状态，接续时使用记录的确定性重设种子，不宣称与未中断训练逐位相同。后续检查点保存随机状态。
+`figures/combined_dataset_forecasts.pdf` 使用三层灰色区间表示 50%、80%、90%
+中心区间，橙线表示中位数，并绘出其余六个分位数边界；预测值和样例选择不变。
+绘图命令：`python scripts/draw_combined_forecasts.py`（在项目根目录运行）。
+缓存原始数组及来源记录位于 `outputs/paper_plot_data/combined_forecasts/`，
+可通过 `--data-dir` 指定其他缓存目录。
