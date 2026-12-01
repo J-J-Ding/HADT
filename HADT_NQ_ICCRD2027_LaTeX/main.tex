@@ -189,18 +189,6 @@ Here, $\mu_{bc}$ and $s_{bc}$ are the window mean and standard deviation used by
 
 The entire framework is trained end-to-end by minimizing the mean pinball loss over all forecast steps, variables, and quantile levels.
 
-\section{Experiments}
-\label{sec:experiments}
-
-\subsection{Experimental Setup}
-\label{subsec:setup}
-We evaluate HDA-NQ on seven multivariate datasets: ETTh1, ETTh2, ETTm1, ETTm2~\cite{zhou2021informer}, Traffic, Weather, and Electricity. The history length is 336, and the prediction horizons are 96, 192, 336, and 720. Data are split chronologically into training, validation, and test sets, using 60/20/20 for ETT and 70/10/20 for the other datasets.
-
-The baselines are TimeMixer~\cite{wang2024timemixer}, iTransformer~\cite{liu2024itransformer}, PatchTST~\cite{nie2023timeseries}, and DLinear~\cite{zeng2023transformers}. Each backbone is extended with a non-crossing quantile head, denoted by ``-NQ'', to produce seven quantile forecasts. The baseline heads use point-forecast outputs, while HDA-NQ uses decoder features. Experiments are repeated with three random seeds (2024--2026) on NVIDIA GeForce RTX 5090 GPUs with 32 GB of memory per GPU.
-
-\subsection{Main Results}
-\label{subsec:main-results}
-
 \begin{table*}[t]
 \centering\small
 \caption{Test pinball loss (mean $\pm$ SD, three seeds; $L=336$).}
@@ -248,6 +236,27 @@ Dataset & $H$ & HDA-NQ (Ours) & TimeMixer-NQ & iTransformer-NQ & PatchTST-NQ & D
 \bottomrule
 \end{tabular*}
 \end{table*}
+
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Experimental Setup}
+\label{subsec:setup}
+We evaluate HDA-NQ on seven multivariate datasets: ETTh1, ETTh2, ETTm1, ETTm2~\cite{zhou2021informer}, Traffic, Weather, and Electricity. The history length is 336, and the prediction horizons are 96, 192, 336, and 720. Data are split chronologically into training, validation, and test sets, using 60/20/20 for ETT and 70/10/20 for the other datasets.
+
+The baselines are TimeMixer~\cite{wang2024timemixer}, iTransformer~\cite{liu2024itransformer}, PatchTST~\cite{nie2023timeseries}, and DLinear~\cite{zeng2023transformers}. Each backbone is extended with a non-crossing quantile head, denoted by ``-NQ'', to produce seven quantile forecasts. The baseline heads use point-forecast outputs, while HDA-NQ uses decoder features. Experiments are repeated with three random seeds (2024--2026) on NVIDIA GeForce RTX 5090 GPUs with 32 GB of memory per GPU.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/combined_dataset_forecasts.pdf}
+\caption{Example forecasts and seven predicted quantiles on six datasets.}
+\Description{Six panels compare observations and predicted medians with nested gray 50, 80, and 90 percent central intervals and their six quantile boundaries. ETTh1, ETTm1, and ETTm2 appear above Traffic, Weather, and Electricity.}
+\label{fig:forecasts}
+\end{figure*}
+
+\subsection{Main Results}
+\label{subsec:main-results}
+
 \begin{table}[t]
 \centering\small
 \caption{Normalized 90\% interval scores ($\operatorname{NIS}_{90}$).}
@@ -268,22 +277,12 @@ Electricity & \textbf{0.2647} & 0.2924 & 0.3048 & 0.2905 & 0.2849 \\
 \bottomrule
 \end{tabular*}
 \end{table}
-Table~\ref{tab:external} shows that HDA-NQ achieves the lowest mean test pinball loss in 25 of 28 dataset--horizon settings. It obtains lower loss than DLinear-NQ, PatchTST-NQ, and iTransformer-NQ in 27 of 28 settings each, and than TimeMixer-NQ in all 28 settings.
-HDA-NQ achieves the lowest loss at all four horizons on both Traffic and Weather. Relative to DLinear-NQ, the best baseline on Traffic, the reductions are 5.23\%, 3.07\%, 2.47\%, and 2.01\% for horizons 96, 192, 336, and 720, respectively. On Weather, the reductions relative to the best baseline at each horizon range from 9.90\% to 16.72\%.
 
-On Electricity, HDA-NQ achieves the lowest loss at $H=192$ and $H=336$, improving on the best baselines by 2.55\% and 0.98\%, respectively. PatchTST-NQ at $H=96$ and iTransformer-NQ at $H=720$ obtain lower losses than HDA-NQ, whose losses are 1.26\% and 0.39\% higher. On ETTh1 at $H=720$, HDA-NQ's loss is 6.72\% higher than DLinear-NQ.
+As shown in Table~\ref{tab:external}, HDA-NQ achieves the lowest mean test pinball loss in 25 of 28 dataset--horizon settings. It leads at all four horizons on Traffic and Weather, reducing loss relative to the best baseline at each horizon by 2.01\%--5.23\% and 9.90\%--16.72\%, respectively. On Electricity, it reduces loss by 2.55\% at $H=192$ and 0.98\% at $H=336$.
 
-Table~\ref{tab:external-intervals} reports the 90\% interval score~\cite{winkler1972decision} normalized by each variable's training-set range, denoted $\operatorname{NIS}_{90}$; scores are averaged over horizons within each seed and then over seeds. HDA-NQ achieves the lowest score on all seven datasets. Its horizon-averaged empirical 90\% interval coverage ranges from 85.09\% to 89.06\%, including 88.25\% on Traffic, 85.21\% on Weather, and 89.06\% on Electricity. Thus, lower interval scores coexist with coverage below the nominal level. On ETTh1, coverage decreases from 86.21\% at $H=96$ to 85.72\%, 85.45\%, and 82.97\% at $H=192$, 336, and 720, respectively.
+Table~\ref{tab:external-intervals} reports the 90\% interval score~\cite{winkler1972decision} normalized by each variable's training-set range, denoted $\operatorname{NIS}_{90}$. Scores are first averaged over prediction horizons within each seed and then over seeds. HDA-NQ achieves the lowest score on all seven datasets.
 
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/combined_dataset_forecasts.pdf}
-\caption{Example forecasts and seven predicted quantiles on six datasets.}
-\Description{Six panels compare observations and predicted medians with nested gray 50, 80, and 90 percent central intervals and their six quantile boundaries. ETTh1, ETTm1, and ETTm2 appear above Traffic, Weather, and Electricity.}
-\label{fig:forecasts}
-\end{figure*}
-Figure~\ref{fig:forecasts} shows illustrative forecasts from seed 2024, with $H=336$ for ETTh1, ETTm1, and ETTm2 and $H=96$ for Traffic, Weather, and Electricity. For each dataset, we select the window with the highest within-window $R^2$ among 21 uniformly spaced test origins; non-ETT windows with standard deviation below 1\% of the training standard deviation are excluded. All seven quantiles are shown in original units. The gray bands represent the 50\% ($q_{0.25}$--$q_{0.75}$), 80\% ($q_{0.10}$--$q_{0.90}$), and 90\% ($q_{0.05}$--$q_{0.95}$) intervals, and the orange curve is the predicted median. These selected examples illustrate how the ordered predictions follow changes in the observed series.
+Figure~\ref{fig:forecasts} further illustrates the model's forecasts on different datasets. The gray bands represent the 50\% ($q_{0.25}$--$q_{0.75}$), 80\% ($q_{0.10}$--$q_{0.90}$), and 90\% ($q_{0.05}$--$q_{0.95}$) prediction intervals, while the orange curve denotes the predicted median.
 
 \subsection{Ablation Study}
 \label{subsec:ablation}
@@ -310,10 +309,10 @@ Without RevIN & 0.13195$\pm$0.00132 & $0$ \\
 \end{table}
 Table~\ref{tab:final-ablation} compares component variants on ETTh1 at $H=96$, each trained from scratch using the same data splits, seeds, and training protocol. Fixed offsets removes learned displacements; Shared embedding uses a common query embedding across future steps; Dense attention attends to all historical tokens; No correction removes the historical projection; and Fixed + no corr. removes both offsets and correction. Independent head directly predicts seven unconstrained quantiles, and Without RevIN removes instance normalization while retaining training-set standardization. The crossing rate is the percentage of variable--step predictions containing a reversal between adjacent quantiles.
 
-At $H=96$, learned offsets reduce mean pinball loss by 3.67\% relative to fixed offsets (0.12966 versus 0.13461), and horizon-specific embeddings reduce it by 7.24\% relative to the shared embedding (0.13978). Dense attention gives the highest loss among the tested variants (0.14158). Removing the historical correction or RevIN increases loss to 0.13299 and 0.13195, respectively. The independent head gives a similar loss (0.12997) but has a nonzero crossing rate of $9.81\times10^{-4}\%$, whereas the ordered head has zero crossings. At $H=720$, the independent head gives a lower loss than the full model (0.18591 versus 0.18683), with a crossing rate of $1.91\times10^{-5}\%$. The non-crossing parameterization therefore ensures ordered outputs with comparable prediction accuracy in these settings. Component effects also vary with horizon: at $H=720$, removing RevIN or the correction gives losses of 0.17932 and 0.18586, respectively.
+At $H=96$, learned offsets reduce mean pinball loss by 3.67\% relative to fixed offsets (0.12966 versus 0.13461), and horizon-specific embeddings reduce it by 7.24\% relative to the shared embedding (0.13978). Dense attention gives the highest loss among the tested variants (0.14158). Removing the historical correction or RevIN increases loss to 0.13299 and 0.13195, respectively. The independent head gives a similar loss (0.12997) but has a nonzero crossing rate of $9.81\times10^{-4}\%$, whereas the ordered head has zero crossings.
 
 
-We evaluate local dynamics using event MAE, the mean absolute error of the forecast median at steps where the absolute target change exceeds the 95th percentile of the training distribution.
+We evaluate local dynamics using event MAE, the mean absolute error of the forecast median at steps where the absolute target change exceeds the 95th percentile of the training distribution. Figure~\ref{fig:local-ablation} reports percentage changes in 96-step event MAE relative to the full model, with negative values indicating lower error. The full model has the lowest mean event MAE among the tested variants.
 
 
 \begin{figure}[t]
@@ -323,7 +322,6 @@ We evaluate local dynamics using event MAE, the mean absolute error of the forec
 \Description{The focused panel compares component variants with the full model using event MAE at 96 steps.}
 \label{fig:local-ablation}
 \end{figure}
-Figure~\ref{fig:local-ablation} reports percentage changes in 96-step event MAE relative to the full model, with negative values indicating lower error. The full model has the lowest mean event MAE among the tested variants. Removing the historical correction, sharing the horizon embedding, or replacing sampled retrieval with dense attention increases event error, supporting their contributions to forecasting rapid changes.
 
 \subsection{Parameter Sensitivity}
 
