@@ -40,7 +40,7 @@ def main():
         assert len(target)==h and q.shape==(h,7)
         score=1-float(np.square(target-q[:,3]).sum())/float(np.square(target-target.mean()).sum())
         assert abs(score-best['r2'])<1e-6
-        name=best['variable'].split(' (')[0];t=np.arange(h)
+        t=np.arange(h)
         assert np.isfinite(q).all() and np.all(q[:,1:] >= q[:,:-1])
         # All seven quantiles: three nested central bands plus the median.
         for lower, upper, opacity, label in (
@@ -54,7 +54,7 @@ def main():
             ax.plot(t, q[:,index], color='#555555', lw=.3, alpha=.4)
         ax.plot(t,target,color='#313F4A',lw=.8,label='Observed')
         ax.plot(t,q[:,3],color='#C3752B',lw=.85,label='HDA-NQ q50')
-        ax.set(title=f"({chr(97+panel)}) {dataset}: {name}\nH={h}, example R²={score:.3f}",
+        ax.set(title=f"({chr(97+panel)}) {dataset}",
             xlabel='Future step',ylabel='Original units',xlim=(0,h-1))
         ax.title.set_fontsize(6.8);ax.xaxis.label.set_fontsize(6.5);ax.yaxis.label.set_fontsize(6.5)
         ax.tick_params(labelsize=6);ax.locator_params(axis='x',nbins=3);ax.grid(alpha=.17)
