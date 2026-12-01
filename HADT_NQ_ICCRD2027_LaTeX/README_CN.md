@@ -33,8 +33,9 @@ Windows 安装 TeX Live 或 MiKTeX 后，运行 `compile_windows.bat` 编译正�
 
 ## 提交前待填
 
-`main.tex` 和 `supplement.tex` 的作者字段目前显式标为 `Author information pending`。
-请填写真实姓名、单位、城市、国家和邮箱；多作者按模板追加 `\author` / `\affiliation`。
+`main.tex` 和 `supplement.tex` 已填写 Junjie Ding、Jiang-Wen Xiao、Yan-Wu Wang、Xiao-Kang Liu，
+共同单位为华中科技大学人工智能与自动化学院；PDF 作者栏暂不单独标注通讯作者。
+四位作者邮箱及单位完整地址已按提供信息录入。
 两个 TeX 文件开头的会议日期和地点沿用原稿，待组委会确认；
 版权归属、DOI、ISBN、价格及投稿编号按正式通知或版权表补齐。
 目前没有使用示例作者、示例 DOI 或示例 ISBN；`setcopyright{none}` 仅为待填状态。
@@ -59,3 +60,9 @@ Windows 安装 TeX Live 或 MiKTeX 后，运行 `compile_windows.bat` 编译正�
 绘图命令：`python scripts/draw_combined_forecasts.py`（在项目根目录运行）。
 缓存原始数组及来源记录位于 `outputs/paper_plot_data/combined_forecasts/`，
 可通过 `--data-dir` 指定其他缓存目录。
+
+## 正文框架图
+
+最终框架图为 `figures/hda_nq_architecture.pdf`，由用户提供的
+`HDA-NQ_editable_architecture.pdf` 原样重命名。正文已引用该 PDF；
+旧框架图已移出投稿目录，归档至项目根目录 `outputs/architecture_replacement/20261201_171912`。

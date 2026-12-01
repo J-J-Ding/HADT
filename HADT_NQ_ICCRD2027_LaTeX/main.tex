@@ -21,20 +21,54 @@
 \usepackage{booktabs,tabularx,array}
 \usepackage{graphicx}
 \usepackage{microtype}
-% Allow extra paragraph spacing flexibility without changing template dimensions.
-\setlength{\emergencystretch}{1em}
 
 \begin{document}
 \title[HDA-NQ for Probabilistic Time Series Forecasting]
 {HDA-NQ: Horizon-Conditioned Deformable Attention with Non-Crossing Quantiles for Long-Term Probabilistic Time Series Forecasting}
-% TODO: Replace all pending author fields before submission.
-\author{Author information pending}
+\author{Junjie Ding}
 \affiliation{%
-  \institution{Institution pending}
-  \city{City pending}
-  \country{Country pending}}
-% \email{your-address@example.org}
-\renewcommand{\shortauthors}{Author information pending}
+  \department{School of Artificial Intelligence and Automation}
+  \institution{Huazhong University of Science and Technology}
+  \streetaddress{1037 Luoyu Road, Hongshan District}
+  \city{Wuhan}
+  \state{Hubei}
+  \postcode{430074}
+  \country{China}}
+\email{junjieding@hust.edu.cn}
+
+\author{Jiang-Wen Xiao}
+\affiliation{%
+  \department{School of Artificial Intelligence and Automation}
+  \institution{Huazhong University of Science and Technology}
+  \streetaddress{1037 Luoyu Road, Hongshan District}
+  \city{Wuhan}
+  \state{Hubei}
+  \postcode{430074}
+  \country{China}}
+\email{jwxiao@hust.edu.cn}
+
+\author{Yan-Wu Wang}
+\affiliation{%
+  \department{School of Artificial Intelligence and Automation}
+  \institution{Huazhong University of Science and Technology}
+  \streetaddress{1037 Luoyu Road, Hongshan District}
+  \city{Wuhan}
+  \state{Hubei}
+  \postcode{430074}
+  \country{China}}
+\email{wangyw@hust.edu.cn}
+
+\author{Xiao-Kang Liu}
+\affiliation{%
+  \department{School of Artificial Intelligence and Automation}
+  \institution{Huazhong University of Science and Technology}
+  \streetaddress{1037 Luoyu Road, Hongshan District}
+  \city{Wuhan}
+  \state{Hubei}
+  \postcode{430074}
+  \country{China}}
+\email{xiaokangliu@hust.edu.cn}
+\renewcommand{\shortauthors}{Ding et al.}
 
 \begin{abstract}
 Long-term probabilistic forecasting requires accurate predictions and coherent uncertainty estimates. We propose HDA-NQ, a horizon-conditioned deformable attention network with non-crossing quantile outputs. A shared residual multilayer perceptron encodes historical patches after reversible instance normalization. Future-step queries then retrieve historical features through bounded learnable offsets and sparse attention. A median-anchored positive-gap head guarantees ordered outputs, while a gated historical correction supplies a direct history-to-future path. Comparisons with four quantile-adapted forecasting backbones cover seven datasets, four prediction lengths, and three seeds. HDA-NQ achieves the lowest mean test pinball in 25 of 28 dataset--horizon settings, including all settings on Traffic and Weather, under the stated tuning and training budgets. Retrained component and sensitivity studies examine horizon identity, sampling, grid boundaries, and historical correction. Calibration regularization improves marginal calibration in one studied setting but not the other, confirming that ordered quantiles do not by themselves ensure calibrated intervals.
@@ -96,14 +130,14 @@ Based on these studies, this paper investigates horizon-con\-di\-tioned historic
 
 \subsection{Task, Normalization, and Patches}
 Given history $X\in\mathbb R^{B\times L\times C}$, the model predicts
-$\widehat Q\in\mathbb R^{B\times H\times C\times7}$ at levels
+$Q\in\mathbb R^{B\times H\times C\times7}$ at levels
 $\mathcal T=\{.05,.10,.25,.50,.75,.90,.95\}$.
 A per-variable global scaler is fitted only on training observations. Model-side non-affine RevIN~\cite{kim2022revin} then normalizes each observed window:
 \begin{equation}
  \widetilde X_{btc}=(X_{btc}-\mu_{bc})/s_{bc},\qquad
  s_{bc}=\sqrt{\operatorname{Var}_t(X_{btc})+10^{-5}}.
 \end{equation}
-Window statistics are detached from the gradient graph and use no future targets.
+Window statistics are detached from the gradient graph and use no future targets. Full batched shapes are $X,\widetilde X\in\mathbb R^{B\times L\times C}$ and $\mu,s\in\mathbb R^{B\times1\times C}$; Figure~\ref{fig:architecture} omits the batch axis for readability.
 
 Length-$P$ patches at stride $S$ yield
 $N=\lfloor(L-P)/S\rfloor+1$ historical tokens. An affine $P\rightarrow D$ projection and learned position embeddings form $T\in\mathbb R^{BC\times N\times D}$. Batch and variable axes are flattened, so variables share weights but do not exchange observations. With $L=336$, $P=16$, and $S=8$, $N=41$; the working width is $D=64$.
@@ -120,7 +154,7 @@ The final configuration uses two blocks. This design retains a lightweight featu
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=.98\textwidth]{figures/architecture_draft.png}
+\includegraphics[width=.98\textwidth]{figures/hda_nq_architecture.pdf}
 \caption{Overall architecture of HDA-NQ.}
 \Description{A forecasting path and an expanded decoder show normalization, patches, residual MLP encoding, future-step queries, sparse interpolation, attention, ordered quantiles, and a common history correction.}
 \label{fig:architecture}
@@ -129,61 +163,62 @@ The final configuration uses two blocks. This design retains a lightweight featu
 \subsection{Horizon-Conditioned Deformable Retrieval}
 Suppressing batch and variable indices, let $Z\in\mathbb R^{N\times D}$ be encoded history. Future step $h$ receives a learned embedding $e_h$ and a history-conditioned query base:
 \begin{equation}
- u_h=\operatorname{LN}\!\left(W_c\,N^{-1}\sum_nZ_n+e_h\right).
+ c=N^{-1}\sum_n Z_n,\qquad
+ u_h=\operatorname{LN}\!\left(W_c c+b_c+e_h\right).
  \label{eq:query}
 \end{equation}
 For head $m$ and sample $k$, predicted offsets adjust uniform reference positions:
 \begin{equation}
  \begin{aligned}
  r_k&=(k-1)(N-1)/(K-1),\\
- \delta_{hmk}&=a\tanh([W_\delta u_h]_{mk}),\\
+ \delta_{hmk}&=a[\tanh(W_\delta u_h+b_\delta)]_{mk},\\
  p_{hmk}&=\operatorname{clip}(r_k+\delta_{hmk},0,N-1).
  \end{aligned}
  \label{eq:offset}
 \end{equation}
-The configuration uses $M=8$ heads, $K=8$ samples, and $a=1.5$ patch tokens. Offset projections start at zero. The grid spans the whole history, but each sample moves only within a bounded neighborhood; sampling is not unrestricted global relocation. Clipping can hold endpoint samples at the boundary. In particular, the interpolation neighbors coincide at the rightmost reference; its zero-initialized offset receives no interpolation gradient and retains the most recent patch as an endpoint anchor.
+In the full batched computation, $Z\in\mathbb R^{BC\times N\times D}$, the stacked pooled contexts have shape $[BC,D]$, horizon embeddings have shape $[H,D]$, and query bases have shape $[BC,H,D]$. The shared reference grid has broadcast shape $[1,1,1,K]$, whereas $\delta$ and $p$ have shape $[BC,H,M,K]$. Thus all future steps share the initial grid but have their own predicted displacements. The configuration uses $M=8$ heads, $K=8$ samples, and $a=1.5$ patch tokens. Offset projections start at zero. The grid spans the whole history, but each sample moves only within a bounded neighborhood; sampling is not unrestricted global relocation. Clipping can hold endpoint samples at the boundary. In particular, the interpolation neighbors coincide at the rightmost reference; its zero-initialized offset receives no interpolation gradient and retains the most recent patch as an endpoint anchor.
 
-Queries, keys, and values are affine projections of $u_h$ and $Z$, split into heads of width $d=D/M$. For either projected history $F$, a continuous location $p$ is sampled by
+Queries, keys, and values are affine projections of $u_h$ and $Z$, split into heads of width $D_h=D/M$. Following Figure~\ref{fig:architecture}, $c\in\mathbb R^D$ is the pooled context, $u_h,e_h\in\mathbb R^D$, and $q_h=W_Q u_h\in\mathbb R^D$ (affine biases are implicit unless displayed). For one head, $q_{hm}\in\mathbb R^{D_h}$ and $K_m,V_m\in\mathbb R^{N\times D_h}$. For either projected history $F$, a continuous location $p$ is sampled by
 \begin{equation}
- \mathcal I(F,p)=(1-\lambda)F_\ell+\lambda F_r,\quad
+ \mathcal I(F,p)=(1-\rho)F_\ell+\rho F_r,\quad
  \ell=\lfloor p\rfloor,\ r=\min(\ell+1,N-1),\
- \lambda=p-\ell.
+ \rho=p-\ell.
 \end{equation}
-Only neighboring features are gathered. Attention is normalized over the sampled locations within each head:
+Here $\rho$ is the interpolation fraction, distinct from the gate bound $\lambda$ below. The sampled vectors are $\bar k_{hmk}=\mathcal I(K_m,p_{hmk})$ and $\bar v_{hmk}=\mathcal I(V_m,p_{hmk})$, both in $\mathbb R^{D_h}$. Only neighboring features are gathered. Attention is normalized over the sampled locations within each head:
 \begin{align}
- \alpha_{hmk}&=\operatorname{softmax}_k
- \left(q_{hm}^{\mathsf T}\mathcal I(K_m,p_{hmk})/\sqrt d\right),\\
- o_{hm}&=\sum_k\alpha_{hmk}\mathcal I(V_m,p_{hmk}).
+ a_{hmk}&=\operatorname{softmax}_k
+ \left(q_{hm}^{\mathsf T}\bar k_{hmk}/\sqrt{D_h}\right),\\
+ z_{hm}&=\sum_k a_{hmk}\bar v_{hmk}.
 \end{align}
-The combined heads undergo residual refinement:
+Here $z_{hm}\in\mathbb R^{D_h}$ is the head-wise retrieval; the head index is suppressed in the schematic sum in Figure~\ref{fig:architecture}(b). The combined heads undergo residual refinement:
 \begin{align}
- v_h&=\operatorname{LN}_1\!\left(u_h+\operatorname{Drop}(W_O[o_{h1};\ldots;o_{hM}])\right),\\
+ v_h&=\operatorname{LN}_1\!\left(u_h+\operatorname{Drop}(W_O[z_{h1};\ldots;z_{hM}])\right),\\
  z_h&=v_h+\operatorname{Drop}(\operatorname{FFN}(\operatorname{LN}_2(v_h))).
 \end{align}
-The decoder FFN has widths $D\rightarrow2D\rightarrow D$. Queries do not access future targets or attend to other future queries. Horizon chunking changes memory use without changing these dependencies.
+Across the batch, the projected queries have shape $[BC,H,M,D_h]$, keys and values $[BC,N,M,D_h]$, sampled keys and values $[BC,H,M,K,D_h]$, and attention weights $[BC,H,M,K]$. The refined decoder output has shape $[BC,H,D]$. The refined feature $z_h\in\mathbb R^D$ feeds the quantile head, as in the figure. The decoder FFN has widths $D\rightarrow2D\rightarrow D$. Queries do not access future targets or attend to other future queries. Horizon chunking changes memory use without changing these dependencies.
 
 \subsection{Ordered Outputs and Common Correction}
 An affine projection of $z_h$ produces median $m_h$ and six gap logits. Positive gaps
 $g^\pm_{hj}=\operatorname{softplus}(a^\pm_{hj})+\eta$,
 $j=1,2,3$, $\eta=10^{-4}$, define
 \begin{equation}
- \widetilde q_{h,4}=m_h,\qquad
- \widetilde q_{h,4\pm j}=m_h\pm\sum_{i=1}^jg^\pm_{hi}.
+ \widetilde q_{h,.50}=m_h,\qquad
+ \widetilde q_{h,\tau_j^\pm}=m_h\pm\sum_{i=1}^jg^\pm_{hi}.
  \label{eq:ordering}
 \end{equation}
-Indices follow ascending quantile levels; negative-side cumulative outputs are reversed into ascending order. Reverse RevIN returns
+Here $(\tau_1^-,\tau_2^-,\tau_3^-)=(.25,.10,.05)$ and $(\tau_1^+,\tau_2^+,\tau_3^+)=(.75,.90,.95)$. Thus the figure's $\widetilde q_{.50-}$ and $\widetilde q_{.50+}$ denote the lower and upper groups; the retained $h$ index specifies the prediction step. At each step, $(m_h,a_h^-,a_h^+)=\operatorname{Linear}(z_h)$, with $m_h\in\mathbb R$ and $a_h^-,a_h^+\in\mathbb R^3$. For all windows and variables, medians have shape $[BC,H,1]$, each group of gap logits and positive gaps has shape $[BC,H,3]$, and the ordered output has shape $[BC,H,7]$. Reshaping yields $\widetilde Q\in\mathbb R^{B\times H\times C\times7}$. Negative-side cumulative outputs are reversed into ascending quantile order. Reverse RevIN returns
 $Q^{base}_{bhcq}=s_{bc}\widetilde q_{bhcq}+\mu_{bc}$.
 
 A direct history correction is added to the base output:
 \begin{equation}
  \begin{aligned}
  R_{bhc}&=[W_R\operatorname{Drop}(\widetilde X_{b,:,c})]_h,\\
- \gamma&=0.5\tanh(g),\\
- \widehat Q_{bhcq}&=Q^{base}_{bhcq}+s_{bc}\gamma R_{bhc}.
+ \gamma&=\lambda\tanh(\theta),\qquad \lambda=0.5,\\
+ Q_{bhcq}&=Q^{base}_{bhcq}+s_{bc}\gamma R_{bhc}.
  \end{aligned}
  \label{eq:correction}
 \end{equation}
-Here $W_R\in\mathbb R^{H\times L}$ has no bias and starts at zero; the gate starts at $\gamma=0.1$. The bounded gate does not bound correction amplitude because $W_R$ is trainable. The same correction shifts every quantile, supplying a direct history-to-future path without changing interval widths for fixed base outputs.
+Here $W_R\in\mathbb R^{H\times L}$ has no bias and starts at zero; the shared learnable gate parameter is $\theta\in\mathbb R$, its bound is $\lambda=0.5$, and it starts at $\gamma=0.1$. For one window, $R\in\mathbb R^{H\times C}$ as in the figure; with batching, the correction projection maps $[BC,L]$ to $[BC,H]$, which is reshaped to $R\in\mathbb R^{B\times H\times C}$. The shared $\gamma\in\mathbb R$ and $s\in\mathbb R^{B\times1\times C}$ are broadcast over prediction steps; the resulting correction is expanded to $[B,H,C,1]$ for addition to all seven outputs. The final $Q$ has shape $[B,H,C,7]$. The bounded gate does not bound correction amplitude because $W_R$ is trainable. The same correction shifts every quantile, supplying a direct history-to-future path without changing interval widths for fixed base outputs.
 
 \noindent\textbf{Ordering property.}
 Adjacent cumulative outputs in Eq.~\eqref{eq:ordering} differ by a positive gap. Multiplication by $s_{bc}>0$, addition of $\mu_{bc}$, and the common shift in Eq.~\eqref{eq:correction} preserve their order. In floating-point computation, rounding may produce ties. Ordering establishes neither nominal coverage nor simultaneous uncertainty across variables and future steps.
@@ -194,7 +229,7 @@ All working configurations minimize mean pinball loss:
  \begin{aligned}
  \mathcal L&=\frac{1}{7BHC}\sum_{b,h,c,q}
  \max\{\tau_q e_{bhcq},(\tau_q-1)e_{bhcq}\},\\
- e_{bhcq}&=Y_{bhc}-\widehat Q_{bhcq}.
+ e_{bhcq}&=Y_{bhc}-Q_{bhcq}.
  \end{aligned}
 \end{equation}
 The primary model uses no difference auxiliary loss or post-hoc calibration. A separately trained calibration-regularized variant is examined in Section~\ref{subsec:sensitivity}. With $K<N$, sampled attention scores and aggregation cost $O(BCHKD)$ rather than $O(BCHND)$ for dense historical attention. This comparison excludes projections, FFNs, the encoder, and the $O(BCLH)$ history correction. It therefore does not imply lower end-to-end latency; no hardware speedup claim is made.
@@ -258,7 +293,7 @@ Pinball loss in training-standardized units is the principal metric. We report e
 \end{equation}
 Here $1-\alpha$ is nominal coverage, and $R_c$ is the training range, set to 1 when constant. This is the normalized Winkler score~\cite{winkler1972decision}; smaller is preferable. Coverage is assessed against the nominal level, rather than maximized.
 
-For the ETTh1 detail analysis, $\Delta$MAE compares consecutive forecast-median differences with target differences within the future window. Event MAE evaluates the median at steps whose absolute target change exceeds that variable's training-prefix 95th percentile. The first history-to-future boundary is excluded from difference metrics. These diagnostics do not reward reproducing unpredictable noise. Crossing rate counts variable--step forecasts with any adjacent quantile reversal. The additional calibration study reports quantile calibration error (ACE): for each variable and quantile, we compute the absolute difference between the empirical fraction $\Pr_{\mathrm{test}}(Y\leq\widehat Q_{\tau})$ and $\tau$, then average over variables and the seven quantiles. Each empirical fraction pools all eligible windows and future steps; it does not establish conditional or simultaneous coverage.
+For the ETTh1 detail analysis, $\Delta$MAE compares consecutive forecast-median differences with target differences within the future window. Event MAE evaluates the median at steps whose absolute target change exceeds that variable's training-prefix 95th percentile. The first history-to-future boundary is excluded from difference metrics. These diagnostics do not reward reproducing unpredictable noise. Crossing rate counts variable--step forecasts with any adjacent quantile reversal. The additional calibration study reports quantile calibration error (ACE): for each variable and quantile, we compute the absolute difference between the empirical fraction $\Pr_{\mathrm{test}}(Y\leq Q_{\tau})$ and $\tau$, then average over variables and the seven quantiles. Each empirical fraction pools all eligible windows and future steps; it does not establish conditional or simultaneous coverage.
 
 We additionally evaluate the predictive median as a point forecast using MAE and RMSE, in training-standardized units. Within each trained run, errors are pooled over all test windows, future steps, and variables; RMSE is the square root of the pooled mean squared error.
 
@@ -510,12 +545,12 @@ $H$ & Reference grid & Pinball & Boundary (\%) \\
 Table~\ref{tab:boundary-main} reports mean $\pm$ sample SD over three seeds. Bold marks lower mean pinball within each prediction length; boundary rate is a behavior diagnostic rather than an objective to minimize. For the boundary study, we move the reference grid from $[0,N-1]$ to $[0.5,N-1.5]$ while retaining clipping, $K=8$, and $a=1.5$. On the fixed diagnostic windows, boundary-hit rates fall from 15.95\% to 4.16\% at $H=96$ and from 15.07\% to 2.69\% at $H=720$. Mean pinball changes from 0.12966 to 0.12958 and from 0.18683 to 0.18575, respectively. The original endpoints are therefore not required for the lowest observed loss. This comparison changes the whole reference grid and does not isolate endpoint gradients from reference geometry.
 
 \subsection{Calibration-Loss Ablation}
-Finally, we train an ordered-head variant with $\mathcal L_{\mathrm{pinball}}+\lambda\mathcal L_{\mathrm{cal}}$, where
+Finally, we train an ordered-head variant with $\mathcal L_{\mathrm{pinball}}+\beta_{\mathrm{cal}}\mathcal L_{\mathrm{cal}}$, where
 \begin{equation}
 \begin{aligned}
  \mathcal L_{\mathrm{cal}}&=\frac{1}{7C}\sum_{c,q}(\widehat c_{cq}-\tau_q)^2,\\
  \widehat c_{cq}&=\operatorname{mean}_{b,h}\sigma\!\left(
-       \frac{\widehat Q_{bhcq}-Y_{bhc}}{T}\right).
+       \frac{Q_{bhcq}-Y_{bhc}}{T}\right).
 \end{aligned}
 \end{equation}
 \begin{table*}[t]
@@ -542,7 +577,7 @@ $H$ & Variant & Pinball & ACE & PICP90 (\%) & PINAW90 & Norm. IS90 \\
 \end{figure*}
 Table~\ref{tab:calibration-main} jointly reports accuracy, marginal calibration, coverage, width, and interval score as three-seed mean $\pm$ sample SD. Bold denotes lower pinball, ACE, or interval score and coverage closer to 90\%; width is interpreted together with coverage. Figure~\ref{fig:calibration-loss-main} shows mean empirical quantile coverage with sample-standard-deviation bars over three seeds. Its diagonal indicates nominal coverage.
 
-Here $\sigma$ is the logistic function and $T=0.1$ in units standardized using the training data. Three eight-epoch validation pilots select $\lambda=1$ from $\{0.1,1,10\}$; this weight is frozen across both formal prediction lengths and all seeds. Checkpoints are still selected by validation pinball. At $H=96$, mean ACE decreases from 0.0335 to 0.0271, while pinball increases from 0.12966 to 0.12985 and PICP90 rises from 86.21\% to 87.49\%. At $H=720$, ACE increases from 0.0631 to 0.0648 and pinball from 0.18683 to 0.18760, although PICP90 rises slightly. The regularizer therefore gives a horizon-dependent calibration--accuracy tradeoff, not a uniform improvement. The primary model remains the unregularized, frozen HDA-NQ configuration.
+Here $\sigma$ is the logistic function and $T=0.1$ in units standardized using the training data. Three eight-epoch validation pilots select $\beta_{\mathrm{cal}}=1$ from $\{0.1,1,10\}$; this weight is frozen across both formal prediction lengths and all seeds. Checkpoints are still selected by validation pinball. At $H=96$, mean ACE decreases from 0.0335 to 0.0271, while pinball increases from 0.12966 to 0.12985 and PICP90 rises from 86.21\% to 87.49\%. At $H=720$, ACE increases from 0.0631 to 0.0648 and pinball from 0.18683 to 0.18760, although PICP90 rises slightly. The regularizer therefore gives a horizon-dependent calibration--accuracy tradeoff, not a uniform improvement. The primary model remains the unregularized, frozen HDA-NQ configuration.
 
 \subsection{Limitations}
 The current comparison includes seven benchmark datasets. Four ETT series are related benchmarks, so their results alone do not establish generalization to all domains. The component, sampling, boundary, and calibration studies are restricted to ETTh1; their conclusions are not automatically transferable to every dataset. Three seeds describe limited training variability, not statistical significance. Short validation screens can miss slower configurations, and repeated validation use introduces selection optimism. Models have different capacities and tuning histories, and the dataset-specific epoch caps do not establish convergence.
