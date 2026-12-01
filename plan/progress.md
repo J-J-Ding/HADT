@@ -1,0 +1,34 @@
+
+- 2026-12-01: 按用户要求将结尾改为 Conclusion，压缩为一段，不含未来工作；其他正文未改，main.pdf 编译成功并通过文本核对。
+
+- 2026-12-01: 结论按最新要求保留一句未来方向，标题为 Conclusion；再次编译并核对 PDF。
+
+- 2026-12-01: 表一按2024、2023年由新到旧排列baseline并标年份；28行数据和最优次数同步换列，已编译。
+
+- 2026-12-01: 按最新要求删除表一模型年份，保留新到旧列顺序；已重新编译并核对表头。
+
+- 2026-12-01: 将正文三张表共36个加粗数字单元格统一为数学模式的mathbf，字号和数值不变；已重新编译。
+
+- 2026-12-01: 3.1标题改为Historical Feature Extraction，正文未改；重新编译并验证PDF标题。提供本节中文翻译供用户核对。
+
+- 2026-12-01: 按用户要求将任务定义压缩为Method与3.1之间的简短开头段，不再单设Problem Formulation；保留现有特征提取正文，已编译并核对。
+
+- 2026-12-01: Method开头明确long-term multivariate probabilistic forecasting任务，按用户要求删除区间覆盖率和中位数点预测说明；已重新编译并核对。
+
+- 2026-12-01: 将Method开头的七分位数集合改为无编号独立公式，避免行内溢出；重新编译并检查。
+
+- 2026-12-01: 按用户要求将3.1的RevIN缩为一句并保留引用，删去独立公式和实现解释；均值和标准差符号移到3.3逆归一化公式处简要定义。已编译验证。
+
+## 2026-12-01 — Sections 3–5 academic prose review
+Stage S5; approved scope and structure inherited from the conversation. Existing single-file workflow retained. Tables, equations and figures frozen; independent experiment prose review requested.
+
+### Capability-use audit — Sections 3–5 review
+- Required/used: using-research-writing, paper-orchestration, writing-core, writing-chapters (flow), prompts-collection, peer-review, experiment-results-planning (existing results), verification.
+- Inputs consumed: current manuscript; head/model/deformable-attention code; existing real aggregate CSVs; internal complete-results source; earlier user decisions and PDF renders.
+- Inputs not used: external literature search, mock data, figure-generation and environment-setup skills, because this task adds no citations, data, plots or dependencies.
+- Independent review: review_experiment_prose; read-only experiment/Conclusion audit and second review. Result: pass, with coverage aggregation wording clarified.
+- Artifacts: main.tex/main.pdf and review/protocol/task-packet records. No chapter migration or full-paper redraft.
+- Spec validation: pre-Method prefix, 3 tables, 4 figures, 7 equations and bibliography unchanged relative to task-start source; citation/label sets retained; cross-references valid.
+- Style validation: skill style script passes phrase/list/emphasis checks; manually reviewed one same-paragraph linebreak notice.
+- Evidence validation: H720 independent .1859078974, no-correction .1858561225, no-RevIN .1793163579; crossing percentage 1.9135643e-5 verified from archived real aggregates.
+- Remaining risks: current paper remains above six pages; no new training or significance tests; pre-existing layout warnings are outside this wording review.

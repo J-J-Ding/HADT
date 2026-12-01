@@ -1,0 +1,1 @@
+Table1: 28 dataset/horizon rows, five models, pinball mean±sample SD, three seeds. Table2: seven datasets, horizon-averaged NIS90. Table3: ETTh1 H96, pinball mean±sample SD and crossing percentage. Existing cells frozen for this review.

@@ -1,0 +1,3 @@
+# Project overview
+English ACM sigconf conference paper on HDA-NQ for long-term multivariate probabilistic forecasting. Existing single-file manuscript and user-approved chapter structure are authoritative. Final paper must stand alone; no supplementary-material dependencies. Current task is an editorial review of Sections 3–5, not a new full-paper draft or complete six-page compression.
+User constraints: preserve Sections 1–2 and abstract; preserve results, formulas, figures and table formatting; keep RevIN brief; Conclusion short with at most a brief future direction; compile after TeX edits; commit and push substantial revisions.
