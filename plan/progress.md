@@ -32,3 +32,17 @@ Stage S5; approved scope and structure inherited from the conversation. Existing
 - Style validation: skill style script passes phrase/list/emphasis checks; manually reviewed one same-paragraph linebreak notice.
 - Evidence validation: H720 independent .1859078974, no-correction .1858561225, no-RevIN .1793163579; crossing percentage 1.9135643e-5 verified from archived real aggregates.
 - Remaining risks: current paper remains above six pages; no new training or significance tests; pre-existing layout warnings are outside this wording review.
+
+## 2026-12-02 — 3.1 narrative revision
+Stage S5 targeted review. Consulted user-provided WFTNET.pdf Framework and WFTBlock descriptions and actual encoder code. Use existing writing-core/prompts-collection/verification workflow. Rewrote extraction around its role, local segments, ordered history and decoder handoff; moved numeric encoder settings to Experimental Setup. No WFTNet-specific mechanism imported.
+
+User expanded scope to all Section3 except task description. Rewrote3.2–3.4 around horizon identity, location selection, feature aggregation, median-anchored ordering, common correction and joint training; initialized parameter values moved to4.1. Core equations and figures unchanged. Independent read-only method review requested.
+
+### Capability-use audit — Method narrative revision
+- Skills used: existing research-writing routing, orchestration task packet, writing-core, prompts-collection, method input-to-output guidance, peer-review and verification.
+- Consumed: WFTNET.pdf Sections3.2–3.3, local model/encoder/attention/head code and current manuscript.
+- Unused: external literature search, experiment generation, new plots and full-paper drafting; task is a focused narrative rewrite.
+- Independent review: review_experiment_prose; final pass confirmed technical fidelity, useful information flow, and absence of new overclaims.
+- Changes: Section3.1–3.4 prose; architecture hyperparameters relocated to4.1; main.pdf regenerated. Task description unchanged.
+- Verification: exact protected-region comparison, unchanged equation/table/figure blocks, style_check.sh, Tectonic compile, PDF text and page render, git diff --check. Final7-page portrait PDF.
+- Remaining scope: final six-page condensation is not completed by this narrative revision.

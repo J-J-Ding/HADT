@@ -129,9 +129,9 @@ Given historical observations $X\in\mathbb R^{B\times L\times C}$, the task of l
 Figure~\ref{fig:architecture} illustrates the overall framework.
 
 \subsection{Historical Feature Extraction}
-After standardization using training-set statistics, we apply RevIN~\cite{kim2022revin} to obtain the normalized history $\widetilde X$.
+Historical feature extraction represents the observed sequence as local temporal patterns for subsequent retrieval. HDA-NQ uses overlapping patches so that each representation describes a short segment rather than a single observation. Following training-set standardization and RevIN~\cite{kim2022revin}, linear projection and learnable positional embeddings encode each patch together with its location in the historical window.
 
-Each normalized univariate series is divided into patches of length $P$ with stride $S$, yielding $N=\lfloor(L-P)/S\rfloor+1$ tokens. Linear projection and learnable positional embeddings map the patches to $T\in\mathbb R^{BC\times N\times D}$. The variables are encoded independently with shared parameters. Two pre-normalized residual MLP blocks, each with widths $64\rightarrow128\rightarrow64$, GELU activation, and dropout, followed by a final layer normalization, produce the historical features $Z\in\mathbb R^{BC\times N\times D}$. These blocks transform features within each patch, while the subsequent decoder aggregates information across patches. We set $L=336$, $P=16$, $S=8$, and $D=64$, giving $N=41$.
+A two-block residual MLP encoder refines these representations while retaining the embedded patch information. Variables are processed independently with the same encoder. The resulting historical features $Z\in\mathbb R^{BC\times N\times D}$ preserve patch order and provide local contexts that the decoder can retrieve for different future steps, where $N$ is the number of patches and $D$ is the feature dimension.
 
 \begin{figure*}[t]
 \centering
@@ -142,12 +142,12 @@ Each normalized univariate series is divided into patches of length $P$ with str
 \end{figure*}
 
 \subsection{Horizon-Conditioned Deformable Retrieval}
-For each sample and variable, the decoder retrieves historical features for each future step $h$. Let $Z\in\mathbb R^{N\times D}$ denote the encoded history. Its temporal mean $c\in\mathbb R^D$ is combined with a learnable future-step embedding $e_h\in\mathbb R^D$ to form the query representation:
+Different future steps may depend on different historical segments. HDA-NQ therefore constructs a query for each horizon. For each sample and variable, the temporal mean $c$ of the encoded history $Z$ provides context, while a learnable embedding $e_h$ identifies the future step:
 \begin{equation}
  c=N^{-1}\sum_n Z_n,\qquad u_h=\operatorname{LN}(W_c c+b_c+e_h).
  \label{eq:query}
 \end{equation}
-For each attention head $m$ and sampling point $k$, the query predicts a bounded offset from a uniform reference position $r_k$:
+Each query controls where historical information is sampled. Starting from uniform reference positions $r_k$, the model learns bounded offsets for each attention head $m$ and sampling point $k$:
 \begin{equation}
 \begin{aligned}
  r_k&=(k-1)(N-1)/(K-1),\\
@@ -156,27 +156,27 @@ For each attention head $m$ and sampling point $k$, the query predicts a bounded
 \end{aligned}
 \label{eq:offset}
 \end{equation}
-The reference grid is shared across future steps, while the offsets depend on the query for each step. We use $M=8$ heads, $K=8$ sampling points, and a maximum offset $a=1.5$ in patch units. The offset projection is initialized to zero.
+Here, $K$ is the number of sampling points and $a$ bounds the displacement in patch units. The reference grid spans the historical window, while the offsets adapt the locations to each future step and attention head.
 
-With $D_h=D/M$, the projected query $q_h=W_Q u_h$ is split into head-specific vectors $q_{hm}\in\mathbb R^{D_h}$. Projecting the history yields keys $K_m$ and values $V_m$ in $\mathbb R^{N\times D_h}$. At each sampling position $p$, linear interpolation gives $\mathcal I(F,p)=(1-\rho)F_\ell+\rho F_r$, where $\ell=\lfloor p\rfloor$, $r=\min(\ell+1,N-1)$, and $\rho=p-\ell$. The sampled keys $\bar k_{hmk}=\mathcal I(K_m,p_{hmk})$ and values $\bar v_{hmk}=\mathcal I(V_m,p_{hmk})$ are then used to compute attention over the $K$ positions:
+The encoded history is projected to keys and values, which are retrieved at the sampling positions by linear interpolation. This allows the locations to be learned together with the features. The projected query $q_{hm}$ measures the relevance of each sampled key $\bar k_{hmk}$, and the attention weights aggregate the sampled values $\bar v_{hmk}$:
 \begin{equation}
 \begin{aligned}
  a_{hmk}&=\operatorname{softmax}_k(q_{hm}^{\mathsf T}\bar k_{hmk}/\sqrt{D_h}),\\
  z_{hm}&=\sum_k a_{hmk}\bar v_{hmk}.
 \end{aligned}
 \end{equation}
-The head outputs are concatenated and linearly projected. A residual connection with layer normalization and a pre-normalized residual feed-forward network ($D\rightarrow2D\rightarrow D$) produce the decoder output $z_h\in\mathbb R^D$ for each future step.
+Here, $D_h=D/M$ is the feature dimension of each of the $M$ heads. An output projection, residual fusion, layer normalization, and a feed-forward network combine the head outputs into the horizon-specific representation $z_h\in\mathbb R^D$. Attention scoring and aggregation over $K$ positions require $O(BCHKD)$ operations, compared with $O(BCHND)$ for dense cross-attention over all $N$ historical tokens.
 
 \subsection{Ordered Quantiles and Historical Correction}
-The quantile head projects $z_h$ to a median $m_h$ and two vectors $a_h^-,a_h^+\in\mathbb R^3$. Positive increments $g_{hj}^\pm=\operatorname{softplus}(a_{hj}^\pm)+\eta$, with $\eta=10^{-4}$, define the lower and upper quantiles relative to the median:
+To preserve the natural order of conditional quantiles, HDA-NQ constructs the lower and upper predictions around a shared median. The head maps $z_h$ to the median $m_h$ and two vectors $a_h^-,a_h^+\in\mathbb R^3$. Positive increments $g_{hj}^\pm=\operatorname{softplus}(a_{hj}^\pm)+\eta$, with $\eta>0$, define
 \begin{equation}
  \widetilde q_{h,.50}=m_h,\qquad
  \widetilde q_{h,\tau_j^\pm}=m_h\pm\sum_{i=1}^j g_{hi}^\pm.
  \label{eq:ordering}
 \end{equation}
-Here $j=1,2,3$, $(\tau_1^-,\tau_2^-,\tau_3^-)=(.25,.10,.05)$, and $(\tau_1^+,\tau_2^+,\tau_3^+)=(.75,.90,.95)$. Collecting the lower quantiles, median, and upper quantiles in increasing quantile-level order yields $\widetilde Q\in\mathbb R^{B\times H\times C\times7}$.
+Here $j=1,2,3$, $(\tau_1^-,\tau_2^-,\tau_3^-)=(.25,.10,.05)$, and $(\tau_1^+,\tau_2^+,\tau_3^+)=(.75,.90,.95)$. Accumulating positive increments outward from the median ensures ordered normalized predictions $\widetilde Q$.
 
-A gated historical correction provides a direct path from the normalized history to the predictions. A bias-free projection $W_R\in\mathbb R^{H\times L}$ maps each historical window to the forecast horizon, and a shared scalar gate $\theta$ controls its contribution:
+The retrieved representation is complemented by a direct historical path. A linear projection $W_R\in\mathbb R^{H\times L}$ maps the normalized history $\widetilde X$ to the forecast horizon, and a learnable scalar gate controls its contribution. The same correction is applied to all quantiles when reversing RevIN:
 \begin{equation}
 \begin{aligned}
  R_{bhc}&=[W_R\operatorname{Drop}(\widetilde X_{b,:,c})]_h,\\
@@ -185,17 +185,17 @@ A gated historical correction provides a direct path from the normalized history
 \end{aligned}
 \label{eq:correction}
 \end{equation}
-Here, $\mu_{bc}$ and $s_{bc}$ are the window mean and standard deviation used by RevIN, and $R\in\mathbb R^{B\times H\times C}$. We initialize $W_R$ to zero and choose $\theta$ such that $\gamma=0.1$. Positive quantile increments and the positive scale $s_{bc}$ preserve quantile ordering. The correction shifts all quantiles equally, so it also preserves their ordering and interval widths.
+Here, $\mu_{bc}$ and $s_{bc}$ are the window mean and standard deviation used by RevIN. The positive scale preserves quantile ordering, while the shared correction adjusts all predictions equally without changing the interval widths.
 
 \subsection{Training Objective}
-The model is trained end-to-end by minimizing the mean pinball loss across all seven quantile levels:
+HDA-NQ is trained jointly across all forecast steps, variables, and quantile levels using the pinball loss. Its asymmetric penalty allows each output to estimate the corresponding conditional quantile. The training objective is
 \begin{equation}
 \begin{aligned}
  \mathcal L&=\frac{1}{7BHC}\sum_{b,h,c,q}\max\{\tau_q e_{bhcq},(\tau_q-1)e_{bhcq}\},\\
  e_{bhcq}&=Y_{bhc}-Q_{bhcq}.
 \end{aligned}
 \end{equation}
-Attention scoring and value aggregation use $K$ sampled positions per future step, with complexity $O(BCHKD)$ compared with $O(BCHND)$ for dense cross-attention over $N$ historical tokens. The historical correction requires $O(BCLH)$ operations.
+Here, $Y_{bhc}$ is the observed future value and $\tau_q\in\mathcal T$ is the quantile level of output $q$. Joint optimization couples historical feature learning and horizon-specific retrieval with quantile prediction.
 
 \section{Experiments}
 \label{sec:experiments}
@@ -204,7 +204,7 @@ Attention scoring and value aggregation use $K$ sampled positions per future ste
 \label{subsec:setup}
 We evaluate HDA-NQ on seven multivariate benchmarks: ETTh1, ETTh2, ETTm1, ETTm2~\cite{zhou2021informer}, Traffic, Weather, and Electricity. All experiments use a history length $L=336$, prediction horizons $H\in\{96,192,336,720\}$, and three random seeds (2024--2026). The datasets are split chronologically into training, validation, and test sets using ratios of 60/20/20 for ETT and 70/10/20 for the other datasets. Standardization statistics are fitted on the training set, and no future covariates are used. The baselines are DLinear~\cite{zeng2023transformers}, PatchTST~\cite{nie2023timeseries}, TimeMixer~\cite{wang2024timemixer}, and iTransformer~\cite{liu2024itransformer}. Each is extended with the median-anchored positive-gap quantile parameterization and denoted by the suffix ``-NQ''. The baseline heads take the scalar point-forecast outputs as input, while the HDA-NQ head takes decoder features. All models are trained end-to-end using mean pinball loss.
 
-We use AdamW~\cite{loshchilov2019adamw} with weight decay $10^{-3}$, gradient clipping at 1.0, and early stopping after 7 epochs without validation improvement. Training is capped at 30 epochs on ETT and 10 epochs on Traffic, Weather, and Electricity; the checkpoint with the lowest validation loss is used for testing. HDA-NQ uses a learning rate of $3\times10^{-4}$, batch size 32, encoder and decoder dropout 0.2, and correction dropout 0.1. Model hyperparameters and baseline learning rates are selected on the ETTh1 validation set and fixed for the remaining datasets and horizons. On Traffic and Electricity, memory constraints require batch sizes of 32 for HDA-NQ and DLinear-NQ, 8 for PatchTST-NQ and iTransformer-NQ, and 2 on Traffic or 4 on Electricity for TimeMixer-NQ. For datasets with $C>16$, HDA-NQ trains on 16 randomly sampled variables per mini-batch and evaluates all variables; the baselines use all variables during training.
+We use AdamW~\cite{loshchilov2019adamw} with weight decay $10^{-3}$, gradient clipping at 1.0, and early stopping after 7 epochs without validation improvement. Training is capped at 30 epochs on ETT and 10 epochs on Traffic, Weather, and Electricity; the checkpoint with the lowest validation loss is used for testing. HDA-NQ uses a learning rate of $3\times10^{-4}$, batch size 32, encoder and decoder dropout 0.2, and correction dropout 0.1. For the historical encoder, we use patch length $P=16$, stride $S=8$, feature dimension $D=64$, and MLP hidden width 128, giving $N=41$ patches for $L=336$. The decoder uses $M=8$ heads, $K=8$ sampling points, maximum offset $a=1.5$, and a zero-initialized offset projection. The quantile gap floor is $\eta=10^{-4}$; $W_R$ is initialized to zero and the correction gate to $\gamma=0.1$. Model hyperparameters and baseline learning rates are selected on the ETTh1 validation set and fixed for the remaining datasets and horizons. On Traffic and Electricity, memory constraints require batch sizes of 32 for HDA-NQ and DLinear-NQ, 8 for PatchTST-NQ and iTransformer-NQ, and 2 on Traffic or 4 on Electricity for TimeMixer-NQ. For datasets with $C>16$, HDA-NQ trains on 16 randomly sampled variables per mini-batch and evaluates all variables; the baselines use all variables during training.
 
 Mean pinball loss in standardized units serves as the primary evaluation metric, complemented by prediction interval metrics computed in original data units. For the nominal 90\% central interval $[l,u]=[q_{0.05},q_{0.95}]$ and ground-truth observation $y$, the interval score~\cite{winkler1972decision} and its range-normalized form are defined as
 \begin{equation}
