@@ -180,44 +180,23 @@ The retrieved representation is complemented by a direct historical path. A line
 \begin{equation}
 \begin{aligned}
  R_{bhc}&=[W_R\operatorname{Drop}(\widetilde X_{b,:,c})]_h,\\
- \gamma&=\lambda\tanh(\theta),\qquad\lambda=0.5,\\
+ \gamma&=\lambda\tanh(\theta),\\
  Q_{bhcq}&=s_{bc}\widetilde q_{bhcq}+\mu_{bc}+s_{bc}\gamma R_{bhc}.
 \end{aligned}
 \label{eq:correction}
 \end{equation}
 Here, $\mu_{bc}$ and $s_{bc}$ are the window mean and standard deviation used by RevIN. The positive scale preserves quantile ordering, while the shared correction adjusts all predictions equally without changing the interval widths.
 
-\subsection{Training Objective}
-HDA-NQ is trained jointly across all forecast steps, variables, and quantile levels using the pinball loss. Its asymmetric penalty allows each output to estimate the corresponding conditional quantile. The training objective is
-\begin{equation}
-\begin{aligned}
- \mathcal L&=\frac{1}{7BHC}\sum_{b,h,c,q}\max\{\tau_q e_{bhcq},(\tau_q-1)e_{bhcq}\},\\
- e_{bhcq}&=Y_{bhc}-Q_{bhcq}.
-\end{aligned}
-\end{equation}
-Here, $Y_{bhc}$ is the observed future value and $\tau_q\in\mathcal T$ is the quantile level of output $q$. Joint optimization couples historical feature learning and horizon-specific retrieval with quantile prediction.
+The entire framework is trained end-to-end by minimizing the mean pinball loss over all forecast steps, variables, and quantile levels.
 
 \section{Experiments}
 \label{sec:experiments}
 
 \subsection{Experimental Setup}
 \label{subsec:setup}
-We evaluate HDA-NQ on seven multivariate benchmarks: ETTh1, ETTh2, ETTm1, ETTm2~\cite{zhou2021informer}, Traffic, Weather, and Electricity. All experiments use a history length $L=336$, prediction horizons $H\in\{96,192,336,720\}$, and three random seeds (2024--2026). The datasets are split chronologically into training, validation, and test sets using ratios of 60/20/20 for ETT and 70/10/20 for the other datasets. Standardization statistics are fitted on the training set, and no future covariates are used. The baselines are DLinear~\cite{zeng2023transformers}, PatchTST~\cite{nie2023timeseries}, TimeMixer~\cite{wang2024timemixer}, and iTransformer~\cite{liu2024itransformer}. Each is extended with the median-anchored positive-gap quantile parameterization and denoted by the suffix ``-NQ''. The baseline heads take the scalar point-forecast outputs as input, while the HDA-NQ head takes decoder features. All models are trained end-to-end using mean pinball loss.
+We evaluate HDA-NQ on seven multivariate datasets: ETTh1, ETTh2, ETTm1, ETTm2~\cite{zhou2021informer}, Traffic, Weather, and Electricity. The history length is 336, and the prediction horizons are 96, 192, 336, and 720. Data are split chronologically into training, validation, and test sets, using 60/20/20 for ETT and 70/10/20 for the other datasets.
 
-We use AdamW~\cite{loshchilov2019adamw} with weight decay $10^{-3}$, gradient clipping at 1.0, and early stopping after 7 epochs without validation improvement. Training is capped at 30 epochs on ETT and 10 epochs on Traffic, Weather, and Electricity; the checkpoint with the lowest validation loss is used for testing. HDA-NQ uses a learning rate of $3\times10^{-4}$, batch size 32, encoder and decoder dropout 0.2, and correction dropout 0.1. For the historical encoder, we use patch length $P=16$, stride $S=8$, feature dimension $D=64$, and MLP hidden width 128, giving $N=41$ patches for $L=336$. The decoder uses $M=8$ heads, $K=8$ sampling points, maximum offset $a=1.5$, and a zero-initialized offset projection. The quantile gap floor is $\eta=10^{-4}$; $W_R$ is initialized to zero and the correction gate to $\gamma=0.1$. Model hyperparameters and baseline learning rates are selected on the ETTh1 validation set and fixed for the remaining datasets and horizons. On Traffic and Electricity, memory constraints require batch sizes of 32 for HDA-NQ and DLinear-NQ, 8 for PatchTST-NQ and iTransformer-NQ, and 2 on Traffic or 4 on Electricity for TimeMixer-NQ. For datasets with $C>16$, HDA-NQ trains on 16 randomly sampled variables per mini-batch and evaluates all variables; the baselines use all variables during training.
-
-Mean pinball loss in standardized units serves as the primary evaluation metric, complemented by prediction interval metrics computed in original data units. For the nominal 90\% central interval $[l,u]=[q_{0.05},q_{0.95}]$ and ground-truth observation $y$, the interval score~\cite{winkler1972decision} and its range-normalized form are defined as
-\begin{equation}
-\begin{aligned}
- \operatorname{IS}_{90}(l,u;y)
-   &=(u-l)+20(l-y)\mathbf1_{\{y<l\}}\\
-   &\quad+20(y-u)\mathbf1_{\{y>u\}},\\
- \operatorname{NIS}_{90}(l,u;y,c)
-   &=\operatorname{IS}_{90}(l,u;y)/R_c,
-\end{aligned}
-\label{eq:interval-score}
-\end{equation}
-where $\mathbf1_{\{\cdot\}}$ is the indicator function and $R_c$ is the training-set range of variable $c$, set to 1 for a constant variable. Lower $\operatorname{NIS}_{90}$ indicates a better balance between interval width and the penalty for missed observations. We also measure the percentage of observations within the 90\% interval (PICP90) and its average width normalized by $R_c$ (PINAW90). Metrics are averaged over test windows, forecast steps, and variables. Tables~\ref{tab:external} and~\ref{tab:final-ablation} report mean pinball loss and sample standard deviation over three seeds; crossing rates are averaged over seeds. For Table~\ref{tab:external-intervals}, scores are first averaged over the four horizons within each seed, then over seeds. Bold values identify the lowest mean scores, and first-place counts use unrounded values. The abbreviated baseline names in Table~\ref{tab:external-intervals} refer to the NQ variants in Table~\ref{tab:external}.
+The baselines are TimeMixer~\cite{wang2024timemixer}, iTransformer~\cite{liu2024itransformer}, PatchTST~\cite{nie2023timeseries}, and DLinear~\cite{zeng2023transformers}. Each backbone is extended with a non-crossing quantile head, denoted by ``-NQ'', to produce seven quantile forecasts. The baseline heads use point-forecast outputs, while HDA-NQ uses decoder features. Experiments are repeated with three random seeds (2024--2026) on NVIDIA GeForce RTX 5090 GPUs with 32 GB of memory per GPU.
 
 \subsection{Main Results}
 \label{subsec:main-results}
@@ -294,7 +273,7 @@ HDA-NQ achieves the lowest loss at all four horizons on both Traffic and Weather
 
 On Electricity, HDA-NQ achieves the lowest loss at $H=192$ and $H=336$, improving on the best baselines by 2.55\% and 0.98\%, respectively. PatchTST-NQ at $H=96$ and iTransformer-NQ at $H=720$ obtain lower losses than HDA-NQ, whose losses are 1.26\% and 0.39\% higher. On ETTh1 at $H=720$, HDA-NQ's loss is 6.72\% higher than DLinear-NQ.
 
-HDA-NQ achieves the lowest horizon-averaged $\operatorname{NIS}_{90}$ on all seven datasets (Table~\ref{tab:external-intervals}). Its horizon-averaged empirical 90\% interval coverage ranges from 85.09\% to 89.06\%, including 88.25\% on Traffic, 85.21\% on Weather, and 89.06\% on Electricity. Thus, lower interval scores coexist with coverage below the nominal level. On ETTh1, coverage decreases from 86.21\% at $H=96$ to 85.72\%, 85.45\%, and 82.97\% at $H=192$, 336, and 720, respectively.
+Table~\ref{tab:external-intervals} reports the 90\% interval score~\cite{winkler1972decision} normalized by each variable's training-set range, denoted $\operatorname{NIS}_{90}$; scores are averaged over horizons within each seed and then over seeds. HDA-NQ achieves the lowest score on all seven datasets. Its horizon-averaged empirical 90\% interval coverage ranges from 85.09\% to 89.06\%, including 88.25\% on Traffic, 85.21\% on Weather, and 89.06\% on Electricity. Thus, lower interval scores coexist with coverage below the nominal level. On ETTh1, coverage decreases from 86.21\% at $H=96$ to 85.72\%, 85.45\%, and 82.97\% at $H=192$, 336, and 720, respectively.
 
 
 \begin{figure*}[t]

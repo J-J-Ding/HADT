@@ -46,3 +46,10 @@ User expanded scope to all Section3 except task description. Rewrote3.2–3.4 ar
 - Changes: Section3.1–3.4 prose; architecture hyperparameters relocated to4.1; main.pdf regenerated. Task description unchanged.
 - Verification: exact protected-region comparison, unchanged equation/table/figure blocks, style_check.sh, Tectonic compile, PDF text and page render, git diff --check. Final7-page portrait PDF.
 - Remaining scope: final six-page condensation is not completed by this narrative revision.
+
+- 2026-12-02: 按用户要求删除3.4独立标题和pinball公式，在第三章末尾保留一句端到端均值pinball训练说明；其余内容不变，编译并核对PDF通过。
+
+- 2026-12-02: 按用户要求将4.1精简为数据集、baseline和训练显卡说明；GPU经nvidia-smi确认为RTX5090（32GB）。删除超参数和初始化清单、区间得分公式；结果段保留一句NIS归一化及汇总定义。表格数值和图件未变，重新编译通过。
+
+### Capability-use audit — setup condensation
+Applied existing writing-core, prose polishing, real-results review and verification instructions. Inputs: current manuscript, existing GPU resource records and read-only nvidia-smi output. User scope authorizes removing granular setup; no new evidence or experiments added. Training-objective formula removal from the prior authorized request is retained. Tables/figures unchanged; NIS explanation moved to its result. PDF compiles with no unresolved markers,7 portrait pages. Exact historical hardware provenance beyond the current experiment workstation was not independently rebuilt. Scope and language review passed; no claim of multi-GPU distributed training.

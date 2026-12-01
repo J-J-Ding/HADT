@@ -1,0 +1,3 @@
+# Experimental setup condensation — 2026-12-02
+User explicitly requests datasets, baselines and training GPU, with no granular settings. Existing paper and code determine dataset/baseline identities; nvidia-smi confirms RTX5090 GPUs with32GB each. Retain history/horizon and chronological split as dataset context, three seeds, and concise baseline-head distinction. Remove detailed hyperparameters, initialization and interval-score formula. Move only a short NIS definition/aggregation explanation to its results paragraph. Do not change numerical results or figures.
+Validation: protected prefix and table/figure comparison, Tectonic build, PDF text/undefined-reference check, visual setup inspection, diff whitespace check. No new references or training.
