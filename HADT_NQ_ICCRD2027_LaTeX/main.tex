@@ -71,7 +71,7 @@
 \renewcommand{\shortauthors}{Ding et al.}
 
 \begin{abstract}
-Long-term probabilistic forecasting requires accurate predictions and coherent uncertainty estimates. We propose HDA-NQ, a horizon-conditioned deformable attention network with non-crossing quantile outputs. A shared residual multilayer perceptron encodes historical patches after reversible instance normalization. Future-step queries then retrieve historical features through bounded learnable offsets and sparse attention. A median-anchored positive-gap head guarantees ordered outputs, while a gated historical correction supplies a direct history-to-future path. Comparisons with four quantile-adapted forecasting backbones cover seven datasets, four prediction lengths, and three seeds. HDA-NQ achieves the lowest mean test pinball in 25 of 28 dataset--horizon settings, including all settings on Traffic and Weather, under the stated tuning and training budgets. Retrained component and sensitivity studies examine horizon identity, sampling, grid boundaries, and historical correction. Calibration regularization improves marginal calibration in one studied setting but not the other, confirming that ordered quantiles do not by themselves ensure calibrated intervals.
+Long-term probabilistic forecasting requires accurate predictions and coherent uncertainty estimates. We propose HDA-NQ, a horizon-conditioned deformable attention network with non-crossing quantile outputs. A shared residual multilayer perceptron encodes historical patches after reversible instance normalization. Future-step queries then retrieve historical features through bounded learnable offsets and sparse attention. A median-anchored positive-gap head guarantees ordered outputs, while a gated historical correction supplies a direct history-to-future path. Comparisons with four quantile-adapted forecasting backbones cover seven datasets, four prediction lengths, and three seeds. HDA-NQ achieves the lowest mean test pinball in 25 of 28 dataset--horizon settings, including all settings on Traffic and Weather, under the stated tuning and training budgets. Retrained component and sensitivity studies examine horizon identity, sampling, and historical correction. Empirical undercoverage confirms that ordered quantiles do not by themselves ensure calibrated intervals.
 \end{abstract}
 \begin{CCSXML}
 <ccs2012>
@@ -127,30 +127,10 @@ Existing approaches to the quantile crossing problem mainly include post-process
 Based on these studies, this paper investigates horizon-con\-di\-tioned historical feature sampling and median-anchored quantile parameterization for long-term probabilistic time series forecasting.
 \section{Method}
 \label{sec:method}
+\subsection{Historical Encoding}
+Given $X\in\mathbb R^{B\times L\times C}$, HDA-NQ predicts $Q\in\mathbb R^{B\times H\times C\times7}$ at $\mathcal T=\{.05,.10,.25,.50,.75,.90,.95\}$ (Figure~\ref{fig:architecture}). After training-only global standardization, non-affine RevIN~\cite{kim2022revin} computes $\widetilde X_{btc}=(X_{btc}-\mu_{bc})/s_{bc}$, where $s_{bc}=\sqrt{\operatorname{Var}_t(X_{btc})+10^{-5}}$. Window statistics are detached, with $\widetilde X\in\mathbb R^{B\times L\times C}$ and $\mu,s\in\mathbb R^{B\times1\times C}$.
 
-\subsection{Task, Normalization, and Patches}
-Given history $X\in\mathbb R^{B\times L\times C}$, the model predicts
-$Q\in\mathbb R^{B\times H\times C\times7}$ at levels
-$\mathcal T=\{.05,.10,.25,.50,.75,.90,.95\}$.
-A per-variable global scaler is fitted only on training observations. Model-side non-affine RevIN~\cite{kim2022revin} then normalizes each observed window:
-\begin{equation}
- \widetilde X_{btc}=(X_{btc}-\mu_{bc})/s_{bc},\qquad
- s_{bc}=\sqrt{\operatorname{Var}_t(X_{btc})+10^{-5}}.
-\end{equation}
-Window statistics are detached from the gradient graph and use no future targets. Full batched shapes are $X,\widetilde X\in\mathbb R^{B\times L\times C}$ and $\mu,s\in\mathbb R^{B\times1\times C}$; Figure~\ref{fig:architecture} omits the batch axis for readability.
-
-Length-$P$ patches at stride $S$ yield
-$N=\lfloor(L-P)/S\rfloor+1$ historical tokens. An affine $P\rightarrow D$ projection and learned position embeddings form $T\in\mathbb R^{BC\times N\times D}$. Batch and variable axes are flattened, so variables share weights but do not exchange observations. With $L=336$, $P=16$, and $S=8$, $N=41$; the working width is $D=64$.
-
-\subsection{Lightweight Historical Encoder}
-Each residual token-wise MLP block computes
-\begin{equation}
- T'=T+\operatorname{Drop}\!\left(W_2
- \operatorname{Drop}(\operatorname{GELU}(W_1\operatorname{LN}(T)))\right).
-\end{equation}
-The feature widths are $64\rightarrow128\rightarrow64$, followed after the block stack by a final layer normalization. These blocks mix features within each patch, not patch positions. Cross-patch information enters through historical pooling, decoder retrieval, and the direct correction branch.
-
-The final configuration uses two blocks. This design retains a lightweight feature extractor while assigning history-wide retrieval to the decoder and the direct correction branch. Figure~\ref{fig:architecture} summarizes the forecasting path and its main components. Variables share model weights and are processed independently; the sampling illustrations are schematic rather than measured attention.
+Length-$P$ patches at stride $S$ give $N=\lfloor(L-P)/S\rfloor+1$ tokens. An affine patch projection and learned positions form $T\in\mathbb R^{BC\times N\times D}$. Two pre-normalized residual MLP blocks, each with widths $64\rightarrow128\rightarrow64$, GELU and dropout, followed by final layer normalization, produce $Z$ of the same shape. Variables share weights but are processed independently; MLPs mix features within each patch. We use $L=336$, $P=16$, $S=8$, $N=41$, and $D=64$.
 
 \begin{figure*}[t]
 \centering
@@ -161,143 +141,86 @@ The final configuration uses two blocks. This design retains a lightweight featu
 \end{figure*}
 
 \subsection{Horizon-Conditioned Deformable Retrieval}
-Suppressing batch and variable indices, let $Z\in\mathbb R^{N\times D}$ be encoded history. Future step $h$ receives a learned embedding $e_h$ and a history-conditioned query base:
+For one sample and variable, suppressing these indices, $Z\in\mathbb R^{N\times D}$ provides pooled context $c\in\mathbb R^D$. Future-step embedding $e_h\in\mathbb R^D$ yields
 \begin{equation}
- c=N^{-1}\sum_n Z_n,\qquad
- u_h=\operatorname{LN}\!\left(W_c c+b_c+e_h\right).
+ c=N^{-1}\sum_n Z_n,\qquad u_h=\operatorname{LN}(W_c c+b_c+e_h).
  \label{eq:query}
 \end{equation}
-For head $m$ and sample $k$, predicted offsets adjust uniform reference positions:
+For head $m$ and sample $k$, uniform reference $r_k$ receives a bounded learned displacement:
 \begin{equation}
- \begin{aligned}
+\begin{aligned}
  r_k&=(k-1)(N-1)/(K-1),\\
  \delta_{hmk}&=a[\tanh(W_\delta u_h+b_\delta)]_{mk},\\
  p_{hmk}&=\operatorname{clip}(r_k+\delta_{hmk},0,N-1).
- \end{aligned}
- \label{eq:offset}
+\end{aligned}
+\label{eq:offset}
 \end{equation}
-In the full batched computation, $Z\in\mathbb R^{BC\times N\times D}$, the stacked pooled contexts have shape $[BC,D]$, horizon embeddings have shape $[H,D]$, and query bases have shape $[BC,H,D]$. The shared reference grid has broadcast shape $[1,1,1,K]$, whereas $\delta$ and $p$ have shape $[BC,H,M,K]$. Thus all future steps share the initial grid but have their own predicted displacements. The configuration uses $M=8$ heads, $K=8$ samples, and $a=1.5$ patch tokens. Offset projections start at zero. The grid spans the whole history, but each sample moves only within a bounded neighborhood; sampling is not unrestricted global relocation. Clipping can hold endpoint samples at the boundary. In particular, the interpolation neighbors coincide at the rightmost reference; its zero-initialized offset receives no interpolation gradient and retains the most recent patch as an endpoint anchor.
+All future steps share the reference grid but have distinct predicted offsets. We use $M=8$ heads, $K=8$ samples, $a=1.5$ patch tokens, and zero-initialized offset projections. Batched context, horizon embeddings, and query bases have shapes $[BC,D]$, $[H,D]$, and $[BC,H,D]$; references broadcast from $[1,1,1,K]$, while $\delta,p$ have shape $[BC,H,M,K]$.
 
-Queries, keys, and values are affine projections of $u_h$ and $Z$, split into heads of width $D_h=D/M$. Following Figure~\ref{fig:architecture}, $c\in\mathbb R^D$ is the pooled context, $u_h,e_h\in\mathbb R^D$, and $q_h=W_Q u_h\in\mathbb R^D$ (affine biases are implicit unless displayed). For one head, $q_{hm}\in\mathbb R^{D_h}$ and $K_m,V_m\in\mathbb R^{N\times D_h}$. For either projected history $F$, a continuous location $p$ is sampled by
+With $D_h=D/M$, projected queries $q_h=W_Q u_h$ split into $q_{hm}\in\mathbb R^{D_h}$ and projected histories into $K_m,V_m\in\mathbb R^{N\times D_h}$; affine biases are implicit. Linear interpolation is $\mathcal I(F,p)=(1-\rho)F_\ell+\rho F_r$, where $\ell=\lfloor p\rfloor$, $r=\min(\ell+1,N-1)$, and $\rho=p-\ell$. Let $\bar k_{hmk}=\mathcal I(K_m,p_{hmk})$ and $\bar v_{hmk}=\mathcal I(V_m,p_{hmk})$. Sparse attention computes
 \begin{equation}
- \mathcal I(F,p)=(1-\rho)F_\ell+\rho F_r,\quad
- \ell=\lfloor p\rfloor,\ r=\min(\ell+1,N-1),\
- \rho=p-\ell.
-\end{equation}
-Here $\rho$ is the interpolation fraction, distinct from the gate bound $\lambda$ below. The sampled vectors are $\bar k_{hmk}=\mathcal I(K_m,p_{hmk})$ and $\bar v_{hmk}=\mathcal I(V_m,p_{hmk})$, both in $\mathbb R^{D_h}$. Only neighboring features are gathered. Attention is normalized over the sampled locations within each head:
-\begin{align}
- a_{hmk}&=\operatorname{softmax}_k
- \left(q_{hm}^{\mathsf T}\bar k_{hmk}/\sqrt{D_h}\right),\\
+\begin{aligned}
+ a_{hmk}&=\operatorname{softmax}_k(q_{hm}^{\mathsf T}\bar k_{hmk}/\sqrt{D_h}),\\
  z_{hm}&=\sum_k a_{hmk}\bar v_{hmk}.
-\end{align}
-Here $z_{hm}\in\mathbb R^{D_h}$ is the head-wise retrieval; the head index is suppressed in the schematic sum in Figure~\ref{fig:architecture}(b). The combined heads undergo residual refinement:
-\begin{align}
- v_h&=\operatorname{LN}_1\!\left(u_h+\operatorname{Drop}(W_O[z_{h1};\ldots;z_{hM}])\right),\\
- z_h&=v_h+\operatorname{Drop}(\operatorname{FFN}(\operatorname{LN}_2(v_h))).
-\end{align}
-Across the batch, the projected queries have shape $[BC,H,M,D_h]$, keys and values $[BC,N,M,D_h]$, sampled keys and values $[BC,H,M,K,D_h]$, and attention weights $[BC,H,M,K]$. The refined decoder output has shape $[BC,H,D]$. The refined feature $z_h\in\mathbb R^D$ feeds the quantile head, as in the figure. The decoder FFN has widths $D\rightarrow2D\rightarrow D$. Queries do not access future targets or attend to other future queries. Horizon chunking changes memory use without changing these dependencies.
+\end{aligned}
+\end{equation}
+Multi-head fusion, residual addition and normalization, then a pre-normalized residual FFN ($D\rightarrow2D\rightarrow D$), yield $z_h\in\mathbb R^D$. Full query, key/value, sampled-feature, attention, and decoder-output shapes are $[BC,H,M,D_h]$, $[BC,N,M,D_h]$, $[BC,H,M,K,D_h]$, $[BC,H,M,K]$, and $[BC,H,D]$, respectively. Retrieval uses observed history only, without future targets or interactions between future queries.
 
-\subsection{Ordered Outputs and Common Correction}
-An affine projection of $z_h$ produces median $m_h$ and six gap logits. Positive gaps
-$g^\pm_{hj}=\operatorname{softplus}(a^\pm_{hj})+\eta$,
-$j=1,2,3$, $\eta=10^{-4}$, define
+\subsection{Ordered Quantiles and Historical Correction}
+Following Figure~\ref{fig:architecture}(c), $(m_h,a_h^-,a_h^+)=\operatorname{Linear}(z_h)$, with scalar $m_h$ and $a_h^\pm\in\mathbb R^3$. Positive gaps $g_{hj}^\pm=\operatorname{softplus}(a_{hj}^\pm)+\eta$, $\eta=10^{-4}$, define
 \begin{equation}
  \widetilde q_{h,.50}=m_h,\qquad
- \widetilde q_{h,\tau_j^\pm}=m_h\pm\sum_{i=1}^jg^\pm_{hi}.
+ \widetilde q_{h,\tau_j^\pm}=m_h\pm\sum_{i=1}^j g_{hi}^\pm.
  \label{eq:ordering}
 \end{equation}
-Here $(\tau_1^-,\tau_2^-,\tau_3^-)=(.25,.10,.05)$ and $(\tau_1^+,\tau_2^+,\tau_3^+)=(.75,.90,.95)$. Thus the figure's $\widetilde q_{.50-}$ and $\widetilde q_{.50+}$ denote the lower and upper groups; the retained $h$ index specifies the prediction step. At each step, $(m_h,a_h^-,a_h^+)=\operatorname{Linear}(z_h)$, with $m_h\in\mathbb R$ and $a_h^-,a_h^+\in\mathbb R^3$. For all windows and variables, medians have shape $[BC,H,1]$, each group of gap logits and positive gaps has shape $[BC,H,3]$, and the ordered output has shape $[BC,H,7]$. Reshaping yields $\widetilde Q\in\mathbb R^{B\times H\times C\times7}$. Negative-side cumulative outputs are reversed into ascending quantile order. Reverse RevIN returns
-$Q^{base}_{bhcq}=s_{bc}\widetilde q_{bhcq}+\mu_{bc}$.
+Here $j=1,2,3$, $(\tau_1^-,\tau_2^-,\tau_3^-)=(.25,.10,.05)$ and $(\tau_1^+,\tau_2^+,\tau_3^+)=(.75,.90,.95)$; the figure abbreviates these groups as $.50-$ and $.50+$. Batched medians, each gap group, and ordered outputs have shapes $[BC,H,1]$, $[BC,H,3]$, and $[BC,H,7]$, with the latter reshaped to $\widetilde Q\in\mathbb R^{B\times H\times C\times7}$.
 
-A direct history correction is added to the base output:
+A bias-free history projection $W_R\in\mathbb R^{H\times L}$ and shared scalar gate $\theta\in\mathbb R$ give
 \begin{equation}
- \begin{aligned}
+\begin{aligned}
  R_{bhc}&=[W_R\operatorname{Drop}(\widetilde X_{b,:,c})]_h,\\
- \gamma&=\lambda\tanh(\theta),\qquad \lambda=0.5,\\
- Q_{bhcq}&=Q^{base}_{bhcq}+s_{bc}\gamma R_{bhc}.
- \end{aligned}
- \label{eq:correction}
+ \gamma&=\lambda\tanh(\theta),\qquad\lambda=0.5,\\
+ Q_{bhcq}&=s_{bc}\widetilde q_{bhcq}+\mu_{bc}+s_{bc}\gamma R_{bhc}.
+\end{aligned}
+\label{eq:correction}
 \end{equation}
-Here $W_R\in\mathbb R^{H\times L}$ has no bias and starts at zero; the shared learnable gate parameter is $\theta\in\mathbb R$, its bound is $\lambda=0.5$, and it starts at $\gamma=0.1$. For one window, $R\in\mathbb R^{H\times C}$ as in the figure; with batching, the correction projection maps $[BC,L]$ to $[BC,H]$, which is reshaped to $R\in\mathbb R^{B\times H\times C}$. The shared $\gamma\in\mathbb R$ and $s\in\mathbb R^{B\times1\times C}$ are broadcast over prediction steps; the resulting correction is expanded to $[B,H,C,1]$ for addition to all seven outputs. The final $Q$ has shape $[B,H,C,7]$. The bounded gate does not bound correction amplitude because $W_R$ is trainable. The same correction shifts every quantile, supplying a direct history-to-future path without changing interval widths for fixed base outputs.
+The projection maps $[BC,L]$ to $[BC,H]$, reshaped as $R\in\mathbb R^{B\times H\times C}$; the scaled correction has broadcast shape $[B,H,C,1]$. $W_R$ starts at zero and $\gamma$ at 0.1. Positive gaps, positive $s$, and the common correction preserve quantile order and leave base interval widths unchanged; ordering does not guarantee calibration. The scalar gate bounds its coefficient, not the amplitude of the learned correction.
 
-\noindent\textbf{Ordering property.}
-Adjacent cumulative outputs in Eq.~\eqref{eq:ordering} differ by a positive gap. Multiplication by $s_{bc}>0$, addition of $\mu_{bc}$, and the common shift in Eq.~\eqref{eq:correction} preserve their order. In floating-point computation, rounding may produce ties. Ordering establishes neither nominal coverage nor simultaneous uncertainty across variables and future steps.
-
-\subsection{Objective and Computational Scope}
-All working configurations minimize mean pinball loss:
+\subsection{Training Objective}
+The model minimizes mean pinball loss:
 \begin{equation}
- \begin{aligned}
- \mathcal L&=\frac{1}{7BHC}\sum_{b,h,c,q}
- \max\{\tau_q e_{bhcq},(\tau_q-1)e_{bhcq}\},\\
+\begin{aligned}
+ \mathcal L&=\frac{1}{7BHC}\sum_{b,h,c,q}\max\{\tau_q e_{bhcq},(\tau_q-1)e_{bhcq}\},\\
  e_{bhcq}&=Y_{bhc}-Q_{bhcq}.
- \end{aligned}
+\end{aligned}
 \end{equation}
-The primary model uses no difference auxiliary loss or post-hoc calibration. A separately trained calibration-regularized variant is examined in Section~\ref{subsec:sensitivity}. With $K<N$, sampled attention scores and aggregation cost $O(BCHKD)$ rather than $O(BCHND)$ for dense historical attention. This comparison excludes projections, FFNs, the encoder, and the $O(BCLH)$ history correction. It therefore does not imply lower end-to-end latency; no hardware speedup claim is made.
+No auxiliary difference loss or post-hoc calibration is used. Sampled attention scores and aggregation cost $O(BCHKD)$ versus $O(BCHND)$ for dense retrieval; this excludes projections, FFNs, encoding and the $O(BCLH)$ correction, and does not imply end-to-end speedup.
+
 \section{Experiments}
 \label{sec:experiments}
 
-\subsection{Datasets and Evaluation Protocol}
-This revision reports 420 completed test runs across seven benchmark datasets and 28 dataset--horizon settings. Each displayed setting contains five models and three seeds. The seven-dataset matrix is complete. Table~\ref{tab:data} describes the datasets represented by these comparisons.
-All primary comparisons use $L=336$ and independently trained models for $H\in\{96,192,336,720\}$. Forecasts are not obtained by truncating a longer prediction. ETT originates from the benchmark of Zhou et al.~\cite{zhou2021informer}; ETTh observations are hourly and ETTm observations are sampled every 15 minutes. Traffic and Electricity are hourly, while Weather is sampled every 10 minutes. Their physical forecast durations therefore differ. All reported settings are long-term forecasting tasks.
+\subsection{Experimental Setup}
+\label{subsec:setup}
+We use ETTh1, ETTh2, ETTm1, ETTm2~\cite{zhou2021informer}, Traffic, Weather, and Electricity, with history $L=336$, horizons $H\in\{96,192,336,720\}$, and seeds 2024--2026. Chronological train/validation/test ratios are 60/20/20 for ETT and 70/10/20 otherwise; scalers use training data only, and targets stay within their assigned split. No future covariates are used. These ETT splits differ from fixed-month protocols. Baselines are DLinear~\cite{zeng2023transformers}, PatchTST~\cite{nie2023timeseries}, TimeMixer~\cite{wang2024timemixer}, and iTransformer~\cite{liu2024itransformer}, retaining their point backbones and appending a scalar-to-seven-quantile median/positive-gap head. All models train end-to-end with pinball; HDA-NQ's head instead receives decoder features.
 
-\begin{table}[t]
-\centering\small
-\caption{Datasets represented in the completed comparisons.}
-\label{tab:data}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrl@{}}
-\toprule
-Dataset & Rows & Variables & Split \\
-\midrule
-ETTh1 & 17,420 & 7 & 60/20/20 \\
-ETTh2 & 17,420 & 7 & 60/20/20 \\
-ETTm1 & 69,680 & 7 & 60/20/20 \\
-ETTm2 & 69,680 & 7 & 60/20/20 \\
-Traffic & 17,544 & 862 & 70/10/20 \\
-Weather & 52,696 & 21 & 70/10/20 \\
-Electricity & 26,304 & 321 & 70/10/20 \\
-\bottomrule
-\end{tabular*}
-\end{table}
+AdamW~\cite{loshchilov2019adamw} uses weight decay $10^{-3}$, gradient clipping 1.0, up to 30 epochs on ETT and 10 elsewhere, and early-stopping patience 7; testing reloads the minimum-validation checkpoint. HDA-NQ uses learning rate $3\times10^{-4}$, batch 32, dropout 0.2, and correction dropout 0.1. Model settings and baseline learning rates are selected on ETTh1 validation and frozen across datasets and horizons; HDA-NQ receives more extensive tuning. On Traffic/Electricity, batches are 32 for HDA-NQ/DLinear, eight for PatchTST/iTransformer, and two/four for TimeMixer. HDA-NQ samples 16 variables per training batch when $C>16$ and evaluates all variables; baseline variable context is preserved. Tuning and compute budgets are therefore not matched.
 
-Scalers are fitted on training rows only. Future targets remain within their assigned split; validation and test inputs may contain earlier observed history. No future covariates or calendar features are supplied. The ETT ratio split differs from common fixed-month protocols, so published scores from other partitions are not imported. Full-test metrics cover every eligible window and variable. Overlapping windows contribute to forecast scores but are not treated as independent statistical replicates.
-
-\subsection{Baselines and Controlled Variants}
-The backbones are DLinear~\cite{zeng2023transformers}, PatchTST~\cite{nie2023timeseries}, TimeMixer~\cite{wang2024timemixer}, and iTransformer~\cite{liu2024itransformer}. We retain each point prediction backbone and append the same median and positive-gap parameterization to each scalar forecast. All train end-to-end with pinball loss. The suffix \emph{-NQ} identifies this adaptation, not an original probabilistic result from the cited paper. These heads share a construction, but their scalar inputs differ from HDA-NQ's decoder features; parameter budgets and representational capacities are not equal.
-
-The final-structure removals retain HDA-NQ settings apart from the specified component:
-\begin{itemize}
-\item \textbf{Fixed}: offsets are zero, while horizon queries and attention over the reference grid remain.
-\item \textbf{Shared}: all future steps share one learned horizon embedding, retaining historical context.
-\item \textbf{Dense}: cross-attention uses all historical patches, retaining query and residual refinement.
-\item \textbf{No correction}: the direct historical correction is removed.
-\item \textbf{Fixed + no correction}: both changes are applied, completing the offset--correction comparison.
-\item \textbf{Independent}: seven unconstrained affine outputs replace the ordered head.
-\item \textbf{Without RevIN}: observed-window normalization and its inverse are bypassed; the training-only global scaler remains.
-\end{itemize}
-Each variant is retrained on ETTh1 at $H=96$ and $720$ with three seeds. The shared-query variant can still vary across steps through the direct correction; identical entire-model predictions are not implied. Independent outputs are evaluated with pinball and crossing rate; unordered endpoints are not reported as valid central intervals.
-
-\subsection{Training and Validation Selection}
-Training uses PyTorch 2.7.1, CUDA 12.8, and NVIDIA RTX 5090 GPUs. AdamW~\cite{loshchilov2019adamw} minimizes pinball loss, with gradient clipping at 1.0, at most 30 epochs on ETT and 10 epochs on Traffic, Weather, and Electricity, validation early-stopping patience 7, and a plateau learning-rate scheduler with patience 2 and factor 0.5. The minimum-validation checkpoint is saved and reloaded before testing. Seeds are 2024, 2025, and 2026; summaries report their mean and sample standard deviation.
-
-HDA-NQ uses batch size 32, learning rate $3\times10^{-4}$, weight decay $10^{-3}$, encoder dropout 0.2, and correction dropout 0.1. Its selection used twelve six-epoch history pilots over $L\in\{96,336,512\}$, followed by 18 candidates at four horizons and three-seed confirmation of four shortlisted configurations. History was fixed globally to 336 before final comparisons. Screening combined validation pinball, first-difference error, and event error using fixed relative weights 0.7/0.2/0.1; the confirmed accuracy choice minimized mean validation pinball. The final uniform configuration was frozen before its tests. Per-horizon alternative selections are not combined into the reported HDA-NQ results.
-
-For each external backbone, the learning rate is chosen from $\{10^{-4},3\times10^{-4},10^{-3}\}$ using ETTh1 $H=96$, seed 2024, and at most eight validation-screening epochs. The chosen rate is frozen for all datasets, horizons, and final seeds. These runs use batch size 32, weight decay $10^{-3}$, and neural backbone dropout 0.2, retaining other native architecture settings. This modest search does not establish optimal baseline tuning or convergence. On Traffic and Electricity, memory checks determine method-specific batches: HDA-NQ and DLinear use 32, PatchTST and iTransformer use 8, and TimeMixer uses 2 and 4, respectively. Evaluation uses at most 16 windows per batch. HDA-NQ samples 16 variables per training batch when $C>16$, then evaluates all variables in chunks of 32. Native baseline variable context is preserved; no cross-variable model is evaluated using channel subsets. The reported comparisons therefore share data and objectives but not a matched memory or compute budget.
-
-For all seven datasets, the final HDA-NQ structure and hyperparameters are frozen from ETTh1 validation selection. Every run fits a separate model and training scaler on its own dataset. We do not retune on the other datasets or use their test metrics for selection. The final architecture has received more extensive validation exploration than the baselines, so this is not a matched-search comparison.
-
-\subsection{Metrics}
-Pinball loss in training-standardized units is the principal metric. We report empirical interval coverage (PICP), width normalized by each variable's training range (PINAW), and the normalized interval score
+Pinball in training-standardized units is the principal metric. Interval metrics use original units. For a nominal 90\% interval, let $l=q_{0.05}$, $u=q_{0.95}$, and $y$ be the observation. The interval score~\cite{winkler1972decision} and its normalized form are
 \begin{equation}
- \frac{(u-l)+\frac{2}{\alpha}(l-y)\mathbf1_{y<l}
-                   +\frac{2}{\alpha}(y-u)\mathbf1_{y>u}}{R_c}.
+\begin{aligned}
+ \operatorname{IS}_{90}(l,u;y)
+   &=(u-l)+20(l-y)\mathbf1_{\{y<l\}}\\
+   &\quad+20(y-u)\mathbf1_{\{y>u\}},\\
+ \operatorname{NIS}_{90}(l,u;y,c)
+   &=\operatorname{IS}_{90}(l,u;y)/R_c.
+\end{aligned}
+\label{eq:interval-score}
 \end{equation}
-Here $1-\alpha$ is nominal coverage, and $R_c$ is the training range, set to 1 when constant. This is the normalized Winkler score~\cite{winkler1972decision}; smaller is preferable. Coverage is assessed against the nominal level, rather than maximized.
+Here $\mathbf1$ is the indicator, $20=2/(1-0.9)$, and $R_c$ is variable $c$'s training maximum minus minimum, set to one if constant. The score penalizes width and missed observations; lower is better. PICP90 is the percentage satisfying $l\le y\le u$, preferably close to 90\%; PINAW90 averages $(u-l)/R_c$. Each run averages over all test windows, future steps, and variables. Table~\ref{tab:external-intervals} reports PICP90 / $\operatorname{NIS}_{90}$, averaging four horizons within seed, then three seeds; pinball summaries report seed mean and sample SD. Overlapping windows are not independent replicates.
 
-For the ETTh1 detail analysis, $\Delta$MAE compares consecutive forecast-median differences with target differences within the future window. Event MAE evaluates the median at steps whose absolute target change exceeds that variable's training-prefix 95th percentile. The first history-to-future boundary is excluded from difference metrics. These diagnostics do not reward reproducing unpredictable noise. Crossing rate counts variable--step forecasts with any adjacent quantile reversal. The additional calibration study reports quantile calibration error (ACE): for each variable and quantile, we compute the absolute difference between the empirical fraction $\Pr_{\mathrm{test}}(Y\leq Q_{\tau})$ and $\tau$, then average over variables and the seven quantiles. Each empirical fraction pools all eligible windows and future steps; it does not establish conditional or simultaneous coverage.
+\subsection{Main Results}
+\label{subsec:main-results}
 
-We additionally evaluate the predictive median as a point forecast using MAE and RMSE, in training-standardized units. Within each trained run, errors are pooled over all test windows, future steps, and variables; RMSE is the square root of the pooled mean squared error.
-
-\subsection{Seven-Dataset Backbone Comparisons}
 \begin{table*}[t]
 \centering\small
 \caption{Common-head comparisons: test pinball mean $\pm$ sample SD over three seeds, with $L=336$. Every row contains all five models and three seeds. Bold marks the lowest mean; 1st Count counts wins using unrounded means, including ties. All seven datasets and four prediction lengths are included.}
@@ -341,7 +264,7 @@ Electricity & 720 & $0.09196\pm0.00019$ & $0.09411\pm0.00021$ & $0.09240\pm0.000
 \end{table*}
 \begin{table*}[t]
 \centering\small
-\caption{Interval results: PICP90 (\%) / normalized IS90, averaged equally over the listed horizons within seed and then over three seeds. Bold marks coverage closest to 90\% and the lowest interval score separately. 1st Count reports coverage wins / score wins across datasets; ties count for every tied model. Widths and variability appear in Supplementary Table S3.}
+\caption{Interval results: PICP90 (\%) / normalized IS90, averaged equally over the listed horizons within seed and then over three seeds. Bold marks coverage closest to 90\% and the lowest interval score separately. 1st Count reports coverage wins / score wins across datasets; ties count for every tied model.}
 \label{tab:external-intervals}
 \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrr@{}}
 \toprule
@@ -367,130 +290,57 @@ Electricity presents a closer comparison. HDA-NQ improves on the strongest basel
 The horizon-averaged normalized 90\% interval score is lowest for HDA-NQ on all seven datasets. This score-based advantage does not establish nominal coverage: its average PICP90 is 88.25\% on Traffic, 85.21\% on Weather, and 89.06\% on Electricity. In particular, Weather exhibits substantial undercoverage despite the favorable pinball and interval scores. Coverage, width, and interval score therefore need to be considered together. These are comparisons of three-seed means under the stated adaptation and training budgets, rather than significance tests or reproductions of published point-forecasting rankings.
 The common output constraint removes quantile crossing as a distinguishing factor in this comparison. Differences reflect each end-to-end adaptation under the stated budget. Point-backbone normalization and architecture defaults are retained; the experiment does not reproduce the original papers' point-forecasting leaderboards. The scalar-to-quantile adaptation limits how directly these results transfer to other probabilistic adaptations of the same backbones.
 
-\subsection{Median Point-Forecast Accuracy}
-\begin{table}[t]
-\centering\small
-\caption{Median point-forecast MAE and RMSE.}
-\label{tab:median-point}
-\setlength{\tabcolsep}{1.5pt}
-\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llrrrrr@{}}
-\toprule
-Dataset & Metric & \shortstack{HDA-NQ\\(Ours)} & DLinear & \shortstack{Patch\\TST} & \shortstack{Time\\Mixer} & iTrans. \\
-\midrule
-ETTh1 & MAE & 0.5129 & \textbf{0.4972} & 0.5950 & 0.6678 & 0.5408 \\
- & RMSE & 0.7192 & \textbf{0.7073} & 0.7983 & 0.8605 & 0.7419 \\
-\addlinespace[2pt]
-ETTh2 & MAE & 0.3665 & \textbf{0.3573} & 0.4689 & 0.5301 & 0.4389 \\
- & RMSE & 0.5418 & \textbf{0.5287} & 0.6481 & 0.7236 & 0.6265 \\
-\addlinespace[2pt]
-ETTm1 & MAE & \textbf{0.4155} & 0.4180 & 0.4628 & 0.5123 & 0.4434 \\
- & RMSE & \textbf{0.6307} & 0.6439 & 0.6659 & 0.7115 & 0.6662 \\
-\addlinespace[2pt]
-ETTm2 & MAE & 0.2974 & \textbf{0.2963} & 0.3089 & 0.3535 & 0.3188 \\
- & RMSE & 0.4534 & \textbf{0.4526} & 0.4675 & 0.5207 & 0.4907 \\
-\addlinespace[2pt]
-Traffic & MAE & 0.2877 & \textbf{0.2827} & 0.2975 & 0.2898 & 0.3133 \\
- & RMSE & 0.6635 & 0.6649 & 0.6573 & \textbf{0.6503} & 0.6574 \\
-\addlinespace[2pt]
-Weather & MAE & \textbf{0.2532} & 0.2763 & 0.2828 & 0.3547 & 0.2784 \\
- & RMSE & \textbf{0.4744} & 0.4910 & 0.4869 & 0.5440 & 0.4800 \\
-\addlinespace[2pt]
-Electricity & MAE & 0.2658 & 0.2610 & 0.2799 & 0.2674 & \textbf{0.2583} \\
- & RMSE & 0.4152 & 0.4083 & 0.4303 & 0.4124 & \textbf{0.4023} \\
-\midrule
-\textbf{1st Count} & MAE & 2 & 4 & 0 & 0 & 1 \\
- & RMSE & 2 & 3 & 0 & 1 & 1 \\
-\bottomrule
-\end{tabular*}
-\end{table}
-Table~\ref{tab:median-point} evaluates the median ($\tau=0.5$) of every unchanged quantile model; the backbones are not retrained with a point-only objective. Errors are measured in the same training-standardized units as pinball, pooling all test windows, future steps, and variables within each run. RMSE is the square root of that run's pooled squared error. We average each metric equally over $H\in\{96,192,336,720\}$ within each seed, then average the three seeds. Thus, the reported RMSE is an average of run-level RMSEs, not the square root of a horizon-averaged MSE. Bold and 1st Count use unrounded dataset means separately for each metric. Column labels abbreviate the same common-head NQ adaptations as Table~\ref{tab:external}; iTrans. denotes iTransformer-NQ. HDA-NQ has the lowest horizon-averaged MAE on 2 of seven datasets and RMSE on 2 of seven datasets. The point-error ranking differs from the multi-quantile ranking; lower pinball does not imply uniformly lower median errors. These point-error results complement the probabilistic scores and do not establish performance of the original point-only baselines. The supplementary point-error table retains all 28 dataset--horizon settings and three-seed variability.
 
-\subsection{Component Contributions}
-\begin{table}[t]
-\centering\small
-\caption{Grouped ETTh1 ablations and configuration studies.}
-\label{tab:final-ablation}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
-\toprule
-Variant & Pinball & Cross. (\%) & $\Delta$MAE \\
-\midrule
-\multicolumn{4}{l}{\textbf{$H=96$}} \\
-HDA-NQ (Ours) & $0.12966\pm0.00018$ & $0$ & $0.247$ \\
-\multicolumn{4}{l}{\emph{Component controls}} \\
-Fixed offsets & $0.13461\pm0.00147$ & $0$ & $0.241$ \\
-Shared embedding & $0.13978\pm0.00065$ & $0$ & $0.246$ \\
-Dense attention & $0.14158\pm0.00104$ & $0$ & $0.251$ \\
-No correction & $0.13299\pm0.00073$ & $0$ & $0.273$ \\
-Fixed + no corr. & $0.13452\pm0.00139$ & $0$ & $0.267$ \\
-Independent head & $0.12997\pm0.00114$ & $9.81\times10^{-4}$ & $0.247$ \\
-Without RevIN & $0.13195\pm0.00132$ & $0$ & $0.251$ \\
-\multicolumn{4}{l}{\emph{Sampling configurations}} \\
-K=4 & $0.13010\pm0.00060$ & $0$ & $0.245$ \\
-K=12 & $0.13015\pm0.00126$ & $0$ & $0.248$ \\
-Offset=0.5 & $0.13117\pm0.00071$ & $0$ & $0.246$ \\
-Offset=3 & $\boldsymbol{0.12912\pm0.00050}$ & $0$ & $0.246$ \\
-\multicolumn{4}{l}{\emph{Reference grid}} \\
-Interior grid & $0.12958\pm0.00063$ & $0$ & $0.247$ \\
-\multicolumn{4}{l}{\emph{Training objective}} \\
-Calibration loss & $0.12985\pm0.00038$ & $0$ & $0.246$ \\
-\midrule
-\multicolumn{4}{l}{\textbf{$H=720$}} \\
-HDA-NQ (Ours) & $0.18683\pm0.00068$ & $0$ & $0.266$ \\
-\multicolumn{4}{l}{\emph{Component controls}} \\
-Fixed offsets & $0.18842\pm0.00098$ & $0$ & $0.266$ \\
-Shared embedding & $0.18880\pm0.00201$ & $0$ & $0.266$ \\
-Dense attention & $0.18971\pm0.00295$ & $0$ & $0.271$ \\
-No correction & $0.18586\pm0.00090$ & $0$ & $0.309$ \\
-Fixed + no corr. & $0.18783\pm0.00169$ & $0$ & $0.286$ \\
-Independent head & $0.18591\pm0.00159$ & $1.91\times10^{-5}$ & $0.264$ \\
-Without RevIN & $\boldsymbol{0.17932\pm0.00073}$ & $0$ & $0.283$ \\
-\multicolumn{4}{l}{\emph{Sampling configurations}} \\
-K=4 & $0.18876\pm0.00118$ & $0$ & $0.265$ \\
-K=12 & $0.18630\pm0.00329$ & $0$ & $0.267$ \\
-Offset=0.5 & $0.18827\pm0.00083$ & $0$ & $0.267$ \\
-Offset=3 & $0.18564\pm0.00109$ & $0$ & $0.268$ \\
-\multicolumn{4}{l}{\emph{Reference grid}} \\
-Interior grid & $0.18575\pm0.00067$ & $0$ & $0.268$ \\
-\multicolumn{4}{l}{\emph{Training objective}} \\
-Calibration loss & $0.18760\pm0.00139$ & $0$ & $0.264$ \\
-\bottomrule
-\end{tabular*}
-\end{table}
-Table~\ref{tab:final-ablation} brings the component controls, sampling settings, reference-grid variant, and calibration-loss variant into one grouped comparison at both prediction lengths. Each pinball value is mean $\pm$ sample SD over three seeds; crossing and first-difference error are seed means. Bold marks the lowest mean pinball among the displayed settings at the same prediction length. The full-model and fixed-offset references are reused across studies rather than counted as new experiments. Sampling defaults are $K=8$ and $a=1.5$ unless the row specifies otherwise. This broader diagnostic comparison does not replace the frozen primary configuration with the best test setting.
-The without-RevIN control is retrained on the final architecture, bypassing both window normalization and its inverse while retaining the training-only global scaler. It is not copied from the earlier Transformer model.
-At $H=96$, learned positions reduce mean pinball by 3.67\% relative to fixed offsets, and future-step embeddings reduce it by 7.24\% relative to a shared embedding. At $H=720$, removing the correction or using independent outputs gives slightly lower pinball than the full model. All ordered variants have zero crossing, while the independent head exhibits rare nonzero crossings. The complete configuration is therefore a frozen design choice, not the lowest-error variant for every metric or prediction length. The newly retrained without-RevIN variant has mean pinball 0.13195 at $H=96$ and 0.17932 at $H=720$, compared with 0.12966 and 0.18683 for the full model. Thus, observed-window normalization is also prediction-length dependent in this experiment.
-The fixed-offset comparison tests learned displacement while retaining sparse attention. The full/fixed/no-correction/combined comparison distinguishes displacement from the direct history route. The dense variant tests the choice of sampled rather than all-token retrieval, while the shared embedding tests decoder lead-time identity. Removing the correction increases first-difference error at both studied lengths, but can slightly improve 720-step pinball; its contribution is therefore metric-dependent. Component conclusions are restricted to these retrained settings and should not be generalized solely from attention images.
-
-\subsection{Parameter and Computation Tradeoffs}
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figures/efficiency_bubbles.pdf}
-\caption{Parameter--accuracy tradeoff on ETTh1 at $H=96$.}
-\Description{A bubble plot compares five models by estimated forward FLOPs, test pinball loss, and trainable parameter count. HDA-NQ has the lowest mean pinball and the second-smallest parameter count.}
-\label{fig:complexity}
-\end{figure}
-Figure~\ref{fig:complexity} compares forecasting accuracy, model size, and estimated computation on ETTh1 at $L=336$ and $H=96$. Bubble area denotes trainable parameters, and pinball is the three-seed mean with sample-standard-deviation error bars. Computation is estimated for one full seven-variable input window. HDA-NQ uses 157,960 trainable parameters, compared with 788,732 for PatchTST-NQ, 828,233 for TimeMixer-NQ, and 320,750 for iTransformer-NQ. DLinear-NQ is smaller at 64,718 parameters. Thus, the observed accuracy does not require the largest parameter budget, although the architectures have different tuning histories.
-
-HDA-NQ requires approximately 0.0672 GFLOPs per forward pass under this accounting, with a multiply--add counted as two operations. DLinear-NQ and iTransformer-NQ require less computation, while PatchTST-NQ and TimeMixer-NQ require more. The estimates include sampled attention and key/value interpolation in HDA-NQ, but exclude normalization, nonlinear activations, softmax, miscellaneous elementwise operations, and memory indexing or copying. They support a parameter--accuracy comparison in this setting, not a training-speed or memory-efficiency claim.
-
-\subsection{Prediction and Calibration Analysis}
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{figures/combined_dataset_forecasts.pdf}
-\caption{Example forecasts and seven predicted quantiles on seven datasets.}
-\Description{Seven panels compare observations and predicted medians, with nested gray 50, 80, and 90 percent central intervals and their six quantile boundaries. Four ETT datasets appear above Traffic, Weather, and Electricity.}
+\caption{Example forecasts and seven predicted quantiles on six datasets.}
+\Description{Six panels compare observations and predicted medians with nested gray 50, 80, and 90 percent central intervals and their six quantile boundaries. ETTh1, ETTm1, and ETTm2 appear above Traffic, Weather, and Electricity.}
 \label{fig:forecasts}
 \end{figure*}
-Figure~\ref{fig:forecasts} shows one favorable example per dataset at seed 2024, using $H=96$ on ETTh2, Traffic, Weather, and Electricity and $H=336$ on ETTh1, ETTm1, and ETTm2. Within each dataset, we select the highest within-window $R^2$ over 21 uniformly spaced test origins and all eligible variables. For the non-ETT datasets, windows with standard deviation below 1\% of the variable's training standard deviation are excluded. The prediction lengths are chosen after qualitative inspection, rather than for a matched-horizon comparison. All seven quantiles are shown in original units without smoothing: nested gray bands, from darkest to lightest, represent the 50\% ($q_{0.25}$--$q_{0.75}$), 80\% ($q_{0.10}$--$q_{0.90}$), and 90\% ($q_{0.05}$--$q_{0.95}$) central intervals; the orange curve denotes $q_{0.50}$. Band shading indicates the nominal central interval, not a probability density. Candidate pools differ with the number of variables, so these selected examples illustrate attainable fit rather than population-average accuracy and complement the full-test metrics.
+Figure~\ref{fig:forecasts} shows favorable examples for six datasets at seed 2024, using $H=96$ on Traffic, Weather, and Electricity and $H=336$ on ETTh1, ETTm1, and ETTm2. ETTh2 remains included in all quantitative comparisons. Within each dataset, we select the highest within-window $R^2$ over 21 uniformly spaced test origins and all eligible variables. For the non-ETT datasets, windows with standard deviation below 1\% of the variable's training standard deviation are excluded. The prediction lengths are chosen after qualitative inspection, rather than for a matched-horizon comparison. All seven quantiles are shown in original units without smoothing: nested gray bands, from darkest to lightest, represent the 50\% ($q_{0.25}$--$q_{0.75}$), 80\% ($q_{0.10}$--$q_{0.90}$), and 90\% ($q_{0.05}$--$q_{0.95}$) central intervals; the orange curve denotes $q_{0.50}$. Band shading indicates the nominal central interval, not a probability density. Candidate pools differ with the number of variables, so these selected examples illustrate attainable fit rather than population-average accuracy and complement the full-test metrics.
+
+For the same frozen HDA-NQ configuration, empirical 90\% coverage on ETTh1 is approximately 86.21\%, 85.72\%, 85.45\%, and 82.97\% as $H$ increases. These results indicate undercoverage, not a calibration-improvement claim. No test-fitted interval widening is applied.
+
+\subsection{Ablation Study}
+\label{subsec:ablation}
+
+\begin{table}[t]
+\centering\small
+\caption{ETTh1 component ablations at $L=336$, $H=96$. Pinball is mean $\pm$ sample SD over three seeds; crossing is the mean rate. Lower is better.}
+\label{tab:final-ablation}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule
+Variant & Pinball & Crossing (\%) \\
+\midrule
+HDA-NQ (full) & $\boldsymbol{0.12966\pm0.00018}$ & $0$ \\
+\midrule
+Fixed offsets & $0.13461\pm0.00147$ & $0$ \\
+Shared embedding & $0.13978\pm0.00065$ & $0$ \\
+Dense attention & $0.14158\pm0.00104$ & $0$ \\
+No correction & $0.13299\pm0.00073$ & $0$ \\
+Fixed + no corr. & $0.13452\pm0.00139$ & $0$ \\
+Independent head & $0.12997\pm0.00114$ & $9.81\times10^{-4}$ \\
+Without RevIN & $0.13195\pm0.00132$ & $0$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+Table~\ref{tab:final-ablation} compares the full model with independently retrained component controls at $H=96$, using identical data splits, seeds, training budgets, and validation checkpoint selection. Fixed offsets remove learned displacement while retaining sparse attention; shared embeddings remove future-step identity; dense attention replaces sampled retrieval with all-token retrieval. No correction removes the direct historical path, and the combined fixed-offset/no-correction control examines their joint removal. The independent head replaces ordered gaps with unconstrained outputs. Without RevIN bypasses window normalization and its inverse while retaining global training-only scaling. Sampling count and offset range are examined separately in Section~\ref{subsec:sensitivity}.
+
+At $H=96$, learned positions reduce mean pinball by 3.67\% relative to fixed offsets, and future-step embeddings reduce it by 7.24\% relative to a shared embedding. Removing the correction increases pinball from 0.12966 to 0.13299, while dense retrieval gives 0.14158. All ordered variants have zero crossing; the independent head has rare nonzero crossings. The small loss differences and three-seed spreads do not establish statistical significance. Shared embeddings still permit step-dependent final predictions through the history correction; unordered independent-head endpoints are not treated as valid intervals. These conclusions are restricted to the displayed prediction length: the previously completed $H=720$ controls show that removing correction or RevIN can improve pinball, so the full configuration is not uniformly best across horizons.
+
+
+For the ETTh1 detail analysis, $\Delta$MAE compares consecutive forecast-median differences with target differences within the future window. Event MAE evaluates the median at steps whose absolute target change exceeds that variable's training-prefix 95th percentile. The first history-to-future boundary is excluded from difference metrics. These diagnostics do not reward reproducing unpredictable noise. Crossing rate counts variable--step forecasts with any adjacent quantile reversal.
+
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/revised_calibration.pdf}
-\caption{Empirical versus nominal interval coverage on ETTh1.}
-\Description{Four panels show HDA-NQ empirical versus nominal coverage at all four prediction lengths.}
-\label{fig:calibration}
+\includegraphics[width=\columnwidth]{figures/main_event_ablation96.pdf}
+\caption{Component effects on 96-step event MAE.}
+\Description{The focused panel compares component variants with the full model using event MAE at 96 steps.}
+\label{fig:local-ablation}
 \end{figure}
-Figure~\ref{fig:calibration} compares empirical coverage with nominal 50\%, 80\%, and 90\% levels. Points and error bars show the mean and sample standard deviation over three seeds; the diagonal denotes nominal coverage. The same frozen HDA-NQ configuration is used across prediction lengths. Its empirical 90\% coverage is approximately 86.21\%, 85.72\%, 85.45\%, and 82.97\% as $H$ increases. Figure~\ref{fig:calibration} therefore does not support a calibration-improvement claim. No test-fitted interval widening is applied.
+Figure~\ref{fig:local-ablation} focuses on event MAE at $H=96$, using percentage changes from the full-model mean. Negative changes indicate lower error. The bars and error bars use each variant's three-seed mean and sample standard deviation, normalized by that fixed reference. Reference uncertainty is not propagated, so these are descriptive comparisons rather than significance tests. The full model has the lowest mean event MAE among the studied component variants at $H=96$, but some seed spreads overlap. This focused illustration is selected after examining the component results; it does not imply uniform gains across error metrics or prediction lengths. Table~\ref{tab:final-ablation} reports the corresponding $H=96$ component comparison using pinball and crossing rate; it does not establish uniform benefits across prediction lengths.
 
 \begin{figure}[t]
 \centering
@@ -501,91 +351,30 @@ Figure~\ref{fig:calibration} compares empirical coverage with nominal 50\%, 80\%
 \end{figure}
 Figure~\ref{fig:diagnostics}(a) shows interpolated attention mass averaged over eight heads for a fixed high-fit ETTh1 HUFL case at $H=96$, selected from a separate first/middle/last-window diagnostic set. Each sampled weight is distributed to its two interpolation neighbors, so each future-step row sums to one after head averaging. Panel (b) reports normalized head entropy averaged over three fixed windows, seven variables, future steps, and three seeds. These diagnostics describe retrieval behavior rather than causal feature attribution or full-test population performance; retrained component comparisons assess forecast contribution.
 
-\subsection{Event-Error Effects of Components}
+\subsection{Parameter Sensitivity}
+
+\label{subsec:sensitivity}
+We conduct 36 additional formal trainings on ETTh1 at $H=96/720$ with three seeds, reusing the full-model and fixed-offset references. The sampling counts are $K=4,8,12$, and the offset bounds are $a=0$, $0.5$, $1.5$, and $3$. We vary one factor at a time. Figure~\ref{fig:sampling-main} displays every sampling-count and offset setting at both prediction lengths; the corresponding means and seed variability are retained in the experiment records. Changing $K$ also changes the size of the offset projection, so this is a configuration study rather than a strictly equal-parameter comparison.
+
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/main_event_ablation96.pdf}
-\caption{Component effects on 96-step event MAE.}
-\Description{The focused panel compares component variants with the full model using event MAE at 96 steps.}
-\label{fig:local-ablation}
-\end{figure}
-Figure~\ref{fig:local-ablation} focuses on event MAE at $H=96$, using percentage changes from the full-model mean. Negative changes indicate lower error. The bars and error bars use each variant's three-seed mean and sample standard deviation, normalized by that fixed reference. Reference uncertainty is not propagated, so these are descriptive comparisons rather than significance tests. The full model has the lowest mean event MAE among the studied component variants at $H=96$, but some seed spreads overlap. This focused illustration is selected after examining the component results; it does not imply uniform gains across error metrics or prediction lengths. The full four-panel comparison, including first-difference error and $H=720$ event error, is retained in the supplement. Table~\ref{tab:final-ablation} also retains both prediction lengths: some removals improve particular errors, and independent outputs can trade a small accuracy gain for loss of the structural ordering guarantee.
-
-\subsection{Sampling Configuration Sensitivity}
-\label{subsec:sensitivity}
-We conduct 36 additional formal trainings on ETTh1 at $H=96/720$ with three seeds, reusing the full-model and fixed-offset references. The sampling counts are $K=4,8,12$, and the offset bounds are $a=0$, $0.5$, $1.5$, and $3$. We vary one factor at a time. Figure~\ref{fig:sampling-main} displays every sampling-count and offset setting at both prediction lengths; the supplement retains the corresponding absolute statistics. Changing $K$ also changes the size of the offset projection, so this is a configuration study rather than a strictly equal-parameter comparison.
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/main_sampling_sensitivity.pdf}
+\includegraphics[width=\columnwidth]{figures/main_sampling_sensitivity.pdf}
 \caption{Sensitivity to sampling count and offset range.}
 \Description{Two panels show relative pinball changes for three sampling counts and four offset bounds at both prediction lengths.}
 \label{fig:sampling-main}
-\end{figure*}
+\end{figure}
 The default reference in Figure~\ref{fig:sampling-main} is $K=8$, $a=1.5$. Each setting's mean pinball and seed standard deviation are normalized by that reference mean; negative changes indicate lower loss. This scaling makes the smaller within-horizon differences visible without comparing the absolute loss levels of different prediction lengths. The uncertainty of the reference mean is not propagated.
 
 At $H=96$, $K=8$ has mean pinball 0.12966, compared with 0.13010 for $K=4$ and 0.13015 for $K=12$. At $H=720$, $K=12$ is slightly better than $K=8$ (0.18630 versus 0.18683), with larger seed variability. Increasing the offset bound from 1.5 to 3 gives means of 0.12912 and 0.18564 at the two lengths. Thus, learned displacement is useful in the tested comparisons, but the validation-selected default is not the best setting in every subsequent test comparison. These post-selection diagnostics do not replace the frozen configuration in the seven-dataset table.
 
-\subsection{Reference-Grid Boundary Analysis}
-\begin{table}[t]
-\centering\small
-\caption{Reference-grid boundary comparison.}
-\label{tab:boundary-main}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrr@{}}
-\toprule
-$H$ & Reference grid & Pinball & Boundary (\%) \\
-\midrule
-96 & HDA-NQ (Ours) & $0.12966\pm0.00018$ & $15.95\pm0.47$ \\
-96 & Interior grid & $\boldsymbol{0.12958\pm0.00063}$ & $4.16\pm0.16$ \\
-720 & HDA-NQ (Ours) & $0.18683\pm0.00068$ & $15.07\pm1.27$ \\
-720 & Interior grid & $\boldsymbol{0.18575\pm0.00067}$ & $2.69\pm0.22$ \\
-\bottomrule
-\end{tabular*}
-\end{table}
-Table~\ref{tab:boundary-main} reports mean $\pm$ sample SD over three seeds. Bold marks lower mean pinball within each prediction length; boundary rate is a behavior diagnostic rather than an objective to minimize. For the boundary study, we move the reference grid from $[0,N-1]$ to $[0.5,N-1.5]$ while retaining clipping, $K=8$, and $a=1.5$. On the fixed diagnostic windows, boundary-hit rates fall from 15.95\% to 4.16\% at $H=96$ and from 15.07\% to 2.69\% at $H=720$. Mean pinball changes from 0.12966 to 0.12958 and from 0.18683 to 0.18575, respectively. The original endpoints are therefore not required for the lowest observed loss. This comparison changes the whole reference grid and does not isolate endpoint gradients from reference geometry.
+\section{Conclusion and Limitations}
+HDA-NQ combines patch-wise feature transformation, future-step-conditioned deformable retrieval, a gated historical correction, and structurally ordered quantile outputs. Across seven datasets, four prediction lengths, and three seeds, it achieves the lowest mean pinball in 25 of 28 settings under the stated common-head adaptation and validation budgets. Traffic and Weather favor HDA-NQ at all four lengths, while Electricity and the longest ETTh1 setting show exceptions. Retrained studies support the contributions of horizon identity and learned sampling, with sensitivity to offset range and prediction length. Empirical undercoverage remains despite structurally ordered outputs. The evidence supports a compact approach to ordered long-term forecasting, with remaining limitations in calibration, cross-variable modeling, and validation-budget comparability.
 
-\subsection{Calibration-Loss Ablation}
-Finally, we train an ordered-head variant with $\mathcal L_{\mathrm{pinball}}+\beta_{\mathrm{cal}}\mathcal L_{\mathrm{cal}}$, where
-\begin{equation}
-\begin{aligned}
- \mathcal L_{\mathrm{cal}}&=\frac{1}{7C}\sum_{c,q}(\widehat c_{cq}-\tau_q)^2,\\
- \widehat c_{cq}&=\operatorname{mean}_{b,h}\sigma\!\left(
-       \frac{Q_{bhcq}-Y_{bhc}}{T}\right).
-\end{aligned}
-\end{equation}
-\begin{table*}[t]
-\centering\small
-\caption{Calibration-loss ablation on ETTh1.}
-\label{tab:calibration-main}
-\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrrrr@{}}
-\toprule
-$H$ & Variant & Pinball & ACE & PICP90 (\%) & PINAW90 & Norm. IS90 \\
-\midrule
-96 & HDA-NQ (Ours) & $\boldsymbol{0.12966\pm0.00018}$ & $0.0335\pm0.0023$ & $86.21\pm1.10$ & $0.2532\pm0.0083$ & $\boldsymbol{0.3669\pm0.0014}$ \\
-96 & Calibration loss & $0.12985\pm0.00038$ & $\boldsymbol{0.0271\pm0.0047}$ & $\boldsymbol{87.49\pm1.87}$ & $0.2610\pm0.0149$ & $0.3699\pm0.0040$ \\
-720 & HDA-NQ (Ours) & $\boldsymbol{0.18683\pm0.00068}$ & $\boldsymbol{0.0631\pm0.0019}$ & $82.97\pm1.06$ & $0.3564\pm0.0065$ & $\boldsymbol{0.5514\pm0.0011}$ \\
-720 & Calibration loss & $0.18760\pm0.00139$ & $0.0648\pm0.0037$ & $\boldsymbol{83.39\pm0.97}$ & $0.3601\pm0.0115$ & $0.5576\pm0.0103$ \\
-\bottomrule
-\end{tabular*}
-\end{table*}
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/reviewer_calibration.pdf}
-\caption{Quantile coverage with and without calibration regularization.}
-\Description{Two panels compare empirical quantile coverage before and after calibration regularization at 96 and 720 steps.}
-\label{fig:calibration-loss-main}
-\end{figure*}
-Table~\ref{tab:calibration-main} jointly reports accuracy, marginal calibration, coverage, width, and interval score as three-seed mean $\pm$ sample SD. Bold denotes lower pinball, ACE, or interval score and coverage closer to 90\%; width is interpreted together with coverage. Figure~\ref{fig:calibration-loss-main} shows mean empirical quantile coverage with sample-standard-deviation bars over three seeds. Its diagonal indicates nominal coverage.
 
-Here $\sigma$ is the logistic function and $T=0.1$ in units standardized using the training data. Three eight-epoch validation pilots select $\beta_{\mathrm{cal}}=1$ from $\{0.1,1,10\}$; this weight is frozen across both formal prediction lengths and all seeds. Checkpoints are still selected by validation pinball. At $H=96$, mean ACE decreases from 0.0335 to 0.0271, while pinball increases from 0.12966 to 0.12985 and PICP90 rises from 86.21\% to 87.49\%. At $H=720$, ACE increases from 0.0631 to 0.0648 and pinball from 0.18683 to 0.18760, although PICP90 rises slightly. The regularizer therefore gives a horizon-dependent calibration--accuracy tradeoff, not a uniform improvement. The primary model remains the unregularized, frozen HDA-NQ configuration.
-
-\subsection{Limitations}
-The current comparison includes seven benchmark datasets. Four ETT series are related benchmarks, so their results alone do not establish generalization to all domains. The component, sampling, boundary, and calibration studies are restricted to ETTh1; their conclusions are not automatically transferable to every dataset. Three seeds describe limited training variability, not statistical significance. Short validation screens can miss slower configurations, and repeated validation use introduces selection optimism. Models have different capacities and tuning histories, and the dataset-specific epoch caps do not establish convergence.
+The current comparison includes seven benchmark datasets. Four ETT series are related benchmarks, so their results alone do not establish generalization to all domains. The component and sampling studies are restricted to ETTh1; their conclusions are not automatically transferable to every dataset. Three seeds describe limited training variability, not statistical significance. Short validation screens can miss slower configurations, and repeated validation use introduces selection optimism. Models have different capacities and tuning histories, and the dataset-specific epoch caps do not establish convergence.
 
 Independent variable processing can miss cross-variable predictive information. Positive gaps exclude exact quantile ties in real arithmetic, and seven marginal quantiles do not define a joint distribution. Undercoverage, especially at long horizons, and imperfect extreme-change prediction remain unresolved. We make no end-to-end efficiency claim from asymptotic sampling cost or shared-GPU training times.
 
-\section{Conclusion}
-HDA-NQ combines patch-wise feature transformation, future-step-conditioned deformable retrieval, a gated historical correction, and structurally ordered quantile outputs. Across seven datasets, four prediction lengths, and three seeds, it achieves the lowest mean pinball in 25 of 28 settings under the stated common-head adaptation and validation budgets. Traffic and Weather favor HDA-NQ at all four lengths, while Electricity and the longest ETTh1 setting show exceptions. Retrained studies support the contributions of horizon identity and learned sampling, but also expose sensitivity to offset range and grid placement. Calibration regularization yields a tradeoff between marginal coverage and predictive fit rather than a uniform gain. The evidence supports a compact approach to ordered long-term forecasting, with remaining limitations in calibration, cross-variable modeling, and validation-budget comparability.
 
 \bibliographystyle{ACM-Reference-Format}
 \begingroup

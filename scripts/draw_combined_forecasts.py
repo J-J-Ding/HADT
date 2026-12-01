@@ -1,4 +1,4 @@
-"""Combine seven real cached examples into a full-width 4+3 panel figure."""
+"""Combine six real cached examples into a full-width 3+3 panel figure."""
 from pathlib import Path
 import sys
 import json
@@ -21,11 +21,10 @@ def main():
     ett=json.loads((results/'dataset_forecast_selection.json').read_text())
     large=json.loads((results/'large_dataset_forecast_selection.json').read_text())
     plt.rcParams.update({'font.family':'DejaVu Sans','font.size':7,'pdf.fonttype':42,'svg.fonttype':'none'})
-    fig=plt.figure(figsize=(7.15,3.9));grid=fig.add_gridspec(2,8)
-    axes=[fig.add_subplot(grid[0,2*i:2*i+2]) for i in range(4)]
-    axes += [fig.add_subplot(grid[1,2*i+1:2*i+3]) for i in range(3)]
+    fig, axes_grid=plt.subplots(2,3,figsize=(7.15,3.9))
+    axes=list(axes_grid.flat)
     examples=[]
-    datasets=('ETTh1','ETTh2','ETTm1','ETTm2','Traffic','Weather','Electricity')
+    datasets=('ETTh1','ETTm1','ETTm2','Traffic','Weather','Electricity')
     for panel,(ax,dataset) in enumerate(zip(axes,datasets)):
         if dataset.startswith('ETT'):
             best=next(r for r in ett['candidates'] if r['dataset']==dataset and r['selected'])
@@ -67,7 +66,7 @@ def main():
         fig.savefig(paper/f'figures/combined_dataset_forecasts.{ext}',bbox_inches='tight',dpi=220)
     fig.savefig(results/'combined_dataset_forecasts.svg',bbox_inches='tight')
     plt.close(fig)
-    atomic_json(results/'combined_forecast_sources.json',dict(quantile_levels=[.05,.10,.25,.50,.75,.90,.95],central_intervals=[.90,.80,.50],rendering='Nested gray bands, six boundary curves, and q50 median; original values unchanged.',layout='Double-column width; four ETT panels above three centered non-ETT panels.',
+    atomic_json(results/'combined_forecast_sources.json',dict(quantile_levels=[.05,.10,.25,.50,.75,.90,.95],central_intervals=[.90,.80,.50],rendering='Nested gray bands, six boundary curves, and q50 median; original values unchanged.',layout='Double-column width; three ETT panels above three non-ETT panels; ETTh2 omitted only from qualitative display.',
         source_examples_unchanged=True,seed=2024,examples=examples))
 
 
