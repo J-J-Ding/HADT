@@ -53,3 +53,24 @@ User expanded scope to all Section3 except task description. Rewrote3.2–3.4 ar
 
 ### Capability-use audit — setup condensation
 Applied existing writing-core, prose polishing, real-results review and verification instructions. Inputs: current manuscript, existing GPU resource records and read-only nvidia-smi output. User scope authorizes removing granular setup; no new evidence or experiments added. Training-objective formula removal from the prior authorized request is retained. Tables/figures unchanged; NIS explanation moved to its result. PDF compiles with no unresolved markers,7 portrait pages. Exact historical hardware provenance beyond the current experiment workstation was not independently rebuilt. Scope and language review passed; no claim of multi-GPU distributed training.
+
+- 2026-12-02: 主对比结果前三段合并为一段，保留25/28最优、Traffic/Weather提升范围和Electricity两设置提升；删去逐模型胜出计数和逐例差距复述。其他内容不变，已编译核对。
+
+- 2026-12-02: 按用户明确给出的三句内容保留表2指标定义、汇总方式、七数据集最优结论，删除后续覆盖率数值与分析。已重新编译核对。
+
+- 2026-12-02: 按用户提供的简短文字替换预测示例图正文说明，保留50/80/90%区间及橙色中位数解释；图件和数值未改，重新编译通过。
+
+- 2026-12-02: 按用户提供的三段文字调整消融说明：保留变体定义、H96损失及交叉率、事件MAE定义与最低误差结论；删去H720分析和多余归因。表格图件不变，重新编译核对通过。
+
+## 2026-12-02 — Reference-grid/calibration results
+Added a compact table from existing real aggregates and two short paragraphs. Selected metrics/horizons explicitly identified; no general all-metric improvement claim. Boundary diagnostic population is disclosed. Default model and main benchmark tables unchanged.
+
+## 2026-12-02 — Full grid/calibration extension
+User expanded to all4 horizons. Planned252 fresh runs (7datasets×4H×3seeds×3settings), including matched current-code default controls. Calibration weight fixed before new tests. Driver/source/config/data frozen in outputs/boundary_calibration_extension_20261202/protocol.json. Metrics helper and driver reviewed;7 focused CPU tests pass, including complete tiny training/checkpoint/evaluation for all3 variants. All physical GPUs currently busy with other users' tasks; controller will queue for idle capacity.
+
+### Capability-use audit — boundary/calibration extension
+- Used: paper-orchestration task packets, experiment-results-planning (real-results protocol), writing-core and verification; independent helper implementation and driver/manuscript review.
+- Inputs: full reviewer aggregates, calibration selection.json, reviewer loss/grid code, saved84primary-run configs, current model core and live GPU inventory.
+- Outputs: completed ETTh1 evidence in main.tex/main.pdf; durable252-job controller; memory-bounded metrics helper;7focused tests; protocol/source/data/config hashes and raw/aggregate/comparison output paths.
+- Validation:7tests pass; default/intervention initial-state match; checkpoint/metric CPU integration; matching table numbers; paper Tectonic compile and render; whitespace checks. No GPU core edits.
+- Execution: controller PID951510 launched in detached session. At launch0/252formal runs complete; all GPUs busy, queue waits for idle resources. Remaining formal training and paper expansion depend on those results. Latest progress is in outputs/boundary_calibration_extension_20261202/progress.json.

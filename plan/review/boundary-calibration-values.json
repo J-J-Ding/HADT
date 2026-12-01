@@ -1,0 +1,49 @@
+{
+  "source": "outputs/paper_plot_data/sensitivity/reviewer_aggregates.csv",
+  "rows": [
+    [
+      "Interior grid",
+      96,
+      "Boundary (\\%)",
+      "15.95",
+      "4.16"
+    ],
+    [
+      "Interior grid",
+      96,
+      "Pinball",
+      "0.12966",
+      "0.12958"
+    ],
+    [
+      "Interior grid",
+      720,
+      "Boundary (\\%)",
+      "15.07",
+      "2.69"
+    ],
+    [
+      "Interior grid",
+      720,
+      "Pinball",
+      "0.18683",
+      "0.18575"
+    ],
+    [
+      "Calibration",
+      96,
+      "ACE",
+      "0.03350",
+      "0.02715"
+    ],
+    [
+      "Calibration",
+      96,
+      "PICP90 (\\%)",
+      "86.21",
+      "87.49"
+    ]
+  ],
+  "scope": "Boundary: ETTh1 H96/720, 3 fixed test origins per seed. Calibration metrics: ETTh1 H96 only. Each reported value averages 3 seeds.",
+  "default_results_unchanged": true
+}
