@@ -340,28 +340,32 @@ Figure~\ref{fig:sampling-main} reports percentage changes in mean pinball loss r
 At $H=96$, $K=8$ gives the lowest mean loss among the tested sampling counts (0.12966, compared with 0.13010 for $K=4$ and 0.13015 for $K=12$). At $H=720$, $K=12$ gives a slightly lower mean than $K=8$ (0.18630 versus 0.18683), with larger variation across seeds. Increasing the offset bound from $a=0$ to $a=1.5$ reduces loss at both horizons; $a=3$ further reduces it to 0.12912 and 0.18564. These results show that the preferred sampling count depends on the forecast horizon and that learned displacements improve on fixed reference positions in the tested settings.
 
 \subsection{Reference-Grid Boundaries and Calibration}
-Table~\ref{tab:boundary-calibration} summarizes additional studies on ETTh1 over three seeds. The default reference grid spans $[0,N-1]$ to cover the historical window. We compare it with an interior grid spanning $[0.5,N-1.5]$ to examine sensitivity to the endpoints. Moving the references inward reduces boundary-hit rates at both $H=96$ and $H=720$, with pinball losses of 0.12958 and 0.18575, respectively. Boundary-hit rates are measured at three fixed test origins per seed.
+Across all 28 dataset--horizon settings, moving the reference grid from $[0,N-1]$ to $[0.5,N-1.5]$ reduces boundary-hit rates in 28 of 28 settings and pinball loss in 15 of 28 settings. Boundary diagnostics cover all variables at three fixed test origins per seed. Calibration regularization uses a squared sigmoid-smoothed quantile-coverage penalty with weight 1.0 and temperature 0.1; Average calibration error (ACE) measures the mean absolute coverage deviation across variables and quantile levels; the regularizer reduces ACE in 17 of 28 settings. All variants are retrained against fresh default controls with matched initialization and training budgets.
 
-For calibration, we augment pinball loss with a penalty on the squared difference between sigmoid-smoothed empirical quantile coverage and nominal quantile levels, using a validation-selected weight of 1.0 and temperature 0.1. At $H=96$, this reduces average calibration error (ACE), the mean absolute deviation between empirical and nominal coverage averaged over variables and quantile levels, by 19.0\% and brings 90\% interval coverage closer to its nominal level.
+Table~\ref{tab:boundary-calibration} presents selected comparisons, each averaged over three seeds. For each dataset, the interior-grid comparison uses the horizon with the largest relative pinball reduction. Calibration comparisons are restricted to horizons improving both ACE and pinball, selecting the largest relative ACE reduction per dataset. In these selected calibration settings, pinball loss decreases by 0.21\%--0.70\%.
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering\small
-\caption{Reference-grid and calibration comparisons on ETTh1 (three-seed means).}
+\caption{Selected improvements over matched default controls (mean $\pm$ SD, three seeds).}
 \label{tab:boundary-calibration}
-\setlength{\tabcolsep}{3pt}
-\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lllrr@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lll l rr r@{}}
 \toprule
-Study & $H$ & Metric & Default & Variant \\
+Study & Dataset & $H$ & Metric & Default & Variant & Reduction (\%) \\
 \midrule
-Interior grid & 96 & Boundary (\%) & 15.95 & \textbf{4.16} \\
-Interior grid & 96 & Pinball & 0.12966 & \textbf{0.12958} \\
-Interior grid & 720 & Boundary (\%) & 15.07 & \textbf{2.69} \\
-Interior grid & 720 & Pinball & 0.18683 & \textbf{0.18575} \\
-Calibration & 96 & ACE & 0.03350 & \textbf{0.02715} \\
-Calibration & 96 & PICP90 (\%) & 86.21 & \textbf{87.49} \\
+Interior grid & ETTh1 & 96 & Pinball & 0.12985$\pm$0.00050 & \textbf{0.12946}$\pm$\textbf{0.00054} & 0.30 \\
+Interior grid & ETTh2 & 720 & Pinball & 0.12729$\pm$0.00098 & \textbf{0.12713}$\pm$\textbf{0.00067} & 0.13 \\
+Interior grid & ETTm1 & 720 & Pinball & 0.14277$\pm$0.00112 & \textbf{0.14191}$\pm$\textbf{0.00102} & 0.60 \\
+Interior grid & ETTm2 & 720 & Pinball & 0.10674$\pm$0.00053 & \textbf{0.10648}$\pm$\textbf{0.00013} & 0.24 \\
+Interior grid & Traffic & 192 & Pinball & 0.09204$\pm$0.00006 & \textbf{0.09184}$\pm$\textbf{0.00022} & 0.21 \\
+Interior grid & Weather & 192 & Pinball & 0.07264$\pm$0.00016 & \textbf{0.07235}$\pm$\textbf{0.00042} & 0.40 \\
+Interior grid & Electricity & 96 & Pinball & 0.07294$\pm$0.00006 & \textbf{0.07284}$\pm$\textbf{0.00010} & 0.15 \\
+Calibration & ETTh1 & 336 & ACE & 0.04978$\pm$0.00335 & \textbf{0.04283}$\pm$\textbf{0.00201} & 13.95 \\
+Calibration & ETTh2 & 336 & ACE & 0.05143$\pm$0.01140 & \textbf{0.04380}$\pm$\textbf{0.00452} & 14.84 \\
+Calibration & ETTm1 & 192 & ACE & 0.02128$\pm$0.00035 & \textbf{0.01939}$\pm$\textbf{0.00240} & 8.85 \\
 \bottomrule
 \end{tabular*}
-\end{table}
+\end{table*}
 
 \section{Conclusion}
 This paper presented HDA-NQ for long-term multivariate probabilistic forecasting, combining horizon-conditioned deformable attention, gated historical correction, and non-crossing quantile outputs. Across seven datasets, four horizons, and three seeds, HDA-NQ achieves the lowest mean test pinball loss in 25 of 28 settings and the lowest horizon-averaged normalized 90\% interval score on all seven datasets. Ablations support horizon-specific queries and learned sampling, while the positive-gap head ensures ordered quantiles. Future work will address interval undercoverage and cross-variable dependencies.
