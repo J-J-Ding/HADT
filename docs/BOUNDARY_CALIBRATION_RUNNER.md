@@ -40,3 +40,13 @@ loginctl show-user dingjunjie -p Linger
 ```
 
 Exact installed unit files are copied under `scripts/systemd/`.
+
+## Half-hourly watchdog
+
+`hda-boundary-calibration-monitor-20261202.timer` runs at00and30minutes of each hour in Asia/Shanghai. `Persistent=true` catches up after reboot; user lingering keeps the local manager alive independently of SSH/chat. An immediate first check is also run at installation.
+
+The watchdog records exact completed counts, per-dataset counts, live study workers, GPU memory, service states and publication stage. It starts missing task services, while preserving slow but live training/evaluation. Reports are saved to `outputs/boundary_calibration_extension_20261202/monitor/latest.md`, `latest.json` and append-only `history.jsonl`. Errors are recorded locally. Once all252results and successful manuscript publication/push are confirmed, the timer disables itself.
+
+```bash
+systemctl --user list-timers hda-boundary-calibration-monitor-20261202.timer
+```

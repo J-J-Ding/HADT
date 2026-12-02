@@ -1,0 +1,9 @@
+[Unit]
+Description=Check HDA-NQ experiment and publication progress
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/dingjunjie/PythonCode/Project2/1030TPF
+ExecStart=/home/dingjunjie/anaconda3/envs/djjTF/bin/python /home/dingjunjie/PythonCode/Project2/1030TPF/scripts/monitor_boundary_calibration.py --root /home/dingjunjie/PythonCode/Project2/1030TPF/outputs/boundary_calibration_extension_20261202
+StandardOutput=append:/home/dingjunjie/PythonCode/Project2/1030TPF/outputs/boundary_calibration_extension_20261202/monitor.service.log
+StandardError=inherit
