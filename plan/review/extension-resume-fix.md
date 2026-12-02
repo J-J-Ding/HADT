@@ -1,0 +1,4 @@
+# Extension queue recovery
+The controller and its4last worker PIDs no longer existed;171completed records and0failure records were present. No unsupported cause of process exit is asserted.
+Checkpoint reads verifiedTraffic H720 interrupted jobs171–174, with intact histories. Jobs171–173 had already reached10epochs; job174 had9epochs. The original resume-config comparison used in-memory tuples for split bounds but persisted JSON lists. Canonicalize the candidate resolved config through JSON before equality comparison; real numeric changes are still rejected.
+Also write controller exceptions into progress.json instead of leaving a stale running state.8focused tests pass. No model code, optimizer settings, split or result changed. Prior protocol archived under outputs/boundary_calibration_extension_20261202/amendments; driver checksum amendment records exact old/new hashes and171completed count. A new detached controller resumes only incomplete jobs on idle GPUs.

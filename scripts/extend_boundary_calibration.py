@@ -26,6 +26,11 @@ def read(path):
     return json.loads(Path(path).read_text())
 
 
+def json_normalized(value):
+    """Match persisted JSON types when checking an interrupted run."""
+    return json.loads(json.dumps(value, allow_nan=False))
+
+
 def run_path(root, job):
     return root / job['dataset'] / job['variant'] / ('H%d' % job['horizon']) / ('seed%d' % job['seed'])
 
@@ -170,6 +175,7 @@ def run_job(root, job):
                     feature_columns=bundle.feature_columns, n_vars=bundle.n_vars,
                     scaler=bundle.scaler.state_dict(), initial_state_sha256=initial_signature.hexdigest(),
                     core_source_sha256=__import__('hashlib').sha256(json.dumps(source_manifest(), sort_keys=True).encode()).hexdigest())
+    resolved = json_normalized(resolved)
     if (run / 'resolved_config.json').exists():
         assert read(run / 'resolved_config.json') == resolved, 'Resume configuration changed'
     else:
@@ -361,7 +367,12 @@ def main():
                 print(traceback.format_exc(), flush=True)
                 raise
     else:
-        controller(root)
+        try:
+            controller(root)
+        except Exception as error:
+            previous = read(root / 'progress.json') if (root / 'progress.json').exists() else {}
+            atomic_json(root / 'progress.json', dict(previous, status='failed', error=str(error), updated=time.time()))
+            raise
 
 
 if __name__ == '__main__':

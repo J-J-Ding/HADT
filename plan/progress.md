@@ -74,3 +74,8 @@ User expanded to all4 horizons. Planned252 fresh runs (7datasets×4H×3seeds×3s
 - Outputs: completed ETTh1 evidence in main.tex/main.pdf; durable252-job controller; memory-bounded metrics helper;7focused tests; protocol/source/data/config hashes and raw/aggregate/comparison output paths.
 - Validation:7tests pass; default/intervention initial-state match; checkpoint/metric CPU integration; matching table numbers; paper Tectonic compile and render; whitespace checks. No GPU core edits.
 - Execution: controller PID951510 launched in detached session. At launch0/252formal runs complete; all GPUs busy, queue waits for idle resources. Remaining formal training and paper expansion depend on those results. Latest progress is in outputs/boundary_calibration_extension_20261202/progress.json.
+
+- 2026-12-02: 按用户要求将图2各子图标题简化为数据集名称，去掉特征名、H和示例R²；原始缓存数组哈希不变，已重绘PDF/PNG/SVG并重新编译论文。
+
+## 2026-12-02 — Extension queue recovery
+Status audit found171/252complete and the old controller/workers absent. All171 completed records retained; interruptedTraffic H720 checkpoints171–174 load correctly and histories are intact. Fixed JSON tuple/list canonicalization during resume configuration comparison, with a regression test; all8 focused tests pass. Archived prior frozen protocol and recorded a driver-only amendment; model source, numeric configs and datasets unchanged. Relaunched controller; remaining81jobs include resuming incomplete work and full-test evaluations.
