@@ -11,7 +11,7 @@ import numpy as np
 import torch
 from torch.utils.data import DataLoader, TensorDataset
 
-from scripts.extend_boundary_calibration import config_for, job_available, run_path, json_normalized
+from scripts.extend_boundary_calibration import config_for, job_available, run_path, json_normalized, required_free_mib
 from scripts.reviewer_components import CalibrationObjective, ObjectiveLoggingLoader, install_interior_grid
 from scripts.reviewer_extension_metrics import evaluate_extended, boundary_diagnostics_extended
 from scripts.paper_resume_training import fit_with_resume
@@ -24,6 +24,19 @@ from utils.seed import set_seed
 
 
 class ExtensionTrainingChecks(unittest.TestCase):
+    def test_evaluation_only_jobs_have_smaller_resource_requirement(self):
+        job = dict(dataset='Traffic', variant='default', horizon=720, seed=2024)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.assertEqual(required_free_mib(root, job), 12288)
+            run = run_path(root, job)
+            run.mkdir(parents=True)
+            (run / 'best_checkpoint.pt').touch()
+            (run / 'training_history.csv').write_text('epoch,train_pinball\n9,0.1\n')
+            self.assertEqual(required_free_mib(root, job), 12288)
+            (run / 'training_history.csv').write_text('epoch,train_pinball\n10,0.1\n')
+            self.assertEqual(required_free_mib(root, job), 6144)
+
     def test_resumed_configuration_matches_persisted_json_types(self):
         resolved = {'split_bounds': {'train': (0, 100), 'val': (100, 120)}, 'learning_rate': .0003}
         persisted = {'split_bounds': {'train': [0, 100], 'val': [100, 120]}, 'learning_rate': .0003}

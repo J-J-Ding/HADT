@@ -278,7 +278,22 @@ def gpu_inventory():
     return rows
 
 
-def controller(root, poll_seconds=20):
+def required_free_mib(root, job):
+    """Keep the training recipe fixed; allow smaller evaluation-only jobs."""
+    run = run_path(root, job)
+    history = run / 'training_history.csv'
+    cap = 30 if job['dataset'].startswith('ETT') else 10
+    if (run / 'best_checkpoint.pt').exists() and history.exists():
+        try:
+            rows = list(csv.DictReader(history.open()))
+            if rows and int(rows[-1]['epoch']) >= cap:
+                return 6144
+        except (ValueError, KeyError, TypeError):
+            pass
+    return 12288
+
+
+def controller(root, poll_seconds=20, shared_gpus=()):
     prepare(root)
     lock = (root / 'controller.lock').open('a')
     try:
@@ -286,7 +301,9 @@ def controller(root, poll_seconds=20):
     except BlockingIOError:
         print('An extension controller is already running.', flush=True)
         return
-    atomic_json(root / 'controller.json', dict(pid=os.getpid(), python=sys.executable, started=time.time()))
+    shared_gpus = set(shared_gpus)
+    atomic_json(root / 'controller.json', dict(pid=os.getpid(), python=sys.executable,
+                started=time.time(), shared_gpus=sorted(shared_gpus)))
     jobs = read(root / 'jobs.json')
     active, stable, failed = {}, {}, set()
     while True:
@@ -311,16 +328,20 @@ def controller(root, poll_seconds=20):
         inventory = gpu_inventory()
         for row in inventory:
             gpu = row['index']
-            idle = gpu not in active and not row['has_compute_process'] and row['free_mib'] >= 12288 and row['utilization'] <= 10
-            stable[gpu] = stable.get(gpu, 0) + 1 if idle else 0
-            if stable[gpu] < 2 or not pending:
+            eligible = gpu not in active and row['free_mib'] >= 6144 and (
+                gpu in shared_gpus or (not row['has_compute_process'] and row['utilization'] <= 10))
+            stable[gpu] = stable.get(gpu, 0) + 1 if eligible else 0
+            fitting = [job for job in pending if row['free_mib'] >= required_free_mib(root, job)]
+            if stable[gpu] < 2 or not fitting:
                 continue
             verify(root, with_data=False)
             refreshed = next(item for item in gpu_inventory() if item['uuid'] == row['uuid'])
-            if refreshed['has_compute_process'] or refreshed['free_mib'] < 12288 or refreshed['utilization'] > 10:
+            job = fitting[0]
+            if refreshed['free_mib'] < required_free_mib(root, job) or (
+                gpu not in shared_gpus and (refreshed['has_compute_process'] or refreshed['utilization'] > 10)):
                 stable[gpu] = 0
                 continue
-            job = pending.pop(0)
+            pending.remove(job)
             env = os.environ.copy()
             env.update(CUDA_DEVICE_ORDER='PCI_BUS_ID', CUDA_VISIBLE_DEVICES=row['uuid'], OMP_NUM_THREADS='3', MKL_NUM_THREADS='3', PYTHONUNBUFFERED='1')
             stream = (root / 'workers' / ('job_%03d.log' % job['id'])).open('a')
@@ -328,10 +349,12 @@ def controller(root, poll_seconds=20):
             active[gpu] = proc, job, stream
             atomic_json(root / 'workers' / ('gpu%d.json' % gpu), dict(pid=proc.pid, job=job, status='running'))
             print('Started job %d on GPU %d: %s' % (job['id'], gpu, job), flush=True)
-        status = 'running' if active else ('failed' if failed and not pending else 'waiting_for_idle_gpu')
+        waiting_status = 'waiting_for_gpu_memory' if shared_gpus else 'waiting_for_idle_gpu'
+        status = 'running' if active else ('failed' if failed and not pending else waiting_status)
         atomic_json(root / 'progress.json', dict(status=status, completed=done, total=len(jobs),
                     running=[dict(gpu=gpu, pid=item[0].pid, job=item[1]) for gpu, item in active.items()],
-                    pending=len(pending), failed=sorted(failed), gpu_inventory=inventory, updated=time.time()))
+                    pending=len(pending), failed=sorted(failed), shared_gpus=sorted(shared_gpus),
+                    gpu_inventory=inventory, updated=time.time()))
         if failed and not active and not pending:
             raise RuntimeError('Study has failed jobs; inspect failure.json and worker logs before restarting.')
         time.sleep(poll_seconds)
@@ -344,6 +367,8 @@ def main():
     parser.add_argument('--prepare-only', action='store_true')
     parser.add_argument('--aggregate-only', action='store_true')
     parser.add_argument('--job-id', type=int)
+    parser.add_argument('--shared-gpus', type=int, nargs='*', default=[],
+                        help='Explicitly authorized GPUs that may share with existing tasks when memory is sufficient.')
     args = parser.parse_args()
     root = args.root.resolve()
     if args.prepare_only:
@@ -368,7 +393,7 @@ def main():
                 raise
     else:
         try:
-            controller(root)
+            controller(root, shared_gpus=args.shared_gpus)
         except Exception as error:
             previous = read(root / 'progress.json') if (root / 'progress.json').exists() else {}
             atomic_json(root / 'progress.json', dict(previous, status='failed', error=str(error), updated=time.time()))

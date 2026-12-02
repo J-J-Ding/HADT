@@ -79,3 +79,14 @@ User expanded to all4 horizons. Planned252 fresh runs (7datasets×4H×3seeds×3s
 
 ## 2026-12-02 — Extension queue recovery
 Status audit found171/252complete and the old controller/workers absent. All171 completed records retained; interruptedTraffic H720 checkpoints171–174 load correctly and histories are intact. Fixed JSON tuple/list canonicalization during resume configuration comparison, with a regression test; all8 focused tests pass. Archived prior frozen protocol and recorded a driver-only amendment; model source, numeric configs and datasets unchanged. Relaunched controller; remaining81jobs include resuming incomplete work and full-test evaluations.
+
+## 2026-12-02 — Resume after host reboot
+Host uptime reports boot at11:28. Controller/workers no longer existed,171completed records retained; interruptedTraffic H720 checkpoints and histories all load successfully. Started/enabled a user-level systemd service hda-boundary-calibration-20261202.service with restart-on-failure and existing idle-GPU policy; enabled user service starts with user manager/login, avoiding a claim of pre-login boot execution. No model, driver, protocol or numeric setting changed. Also refreshed complete3-seed aggregates for status reporting.
+
+### Capability-use audit — completion pipeline and shared capacity
+- User scope: finish remaining experiments, publish favorable outcomes, survive disconnected sessions, permit sharing/multiple tasks on available GPUs.
+- Used: existing experiment-results-planning and review workflow, explicit task packets, independent implementation/review, verification.
+- Artifacts: shared-memory scheduler amendment; auxiliary-worker daemon; final-results publisher with staging/backup/hash guards; train→publish→commit→push wrapper;2enabled user-systemd units; offline cached build; enabled user lingering; runbook and24passing tests.
+- Inputs: current171completed records and3-seed aggregates for preview only, registered252matrix, local code/driver/config/data hashes and real GPU/process inventory.
+- Validation:24tests pass, offline preview compiles, active services/PIDs verified, main4workers+extra175observed, both workers174/175useGPU3. Training settings remain frozen. Actual manuscript not overwritten with partial results.
+- Completion state:171/252done at this check;81remaining, including5active. Once all252finish and validate, services autonomously replace only4.5, compile and push. Full raw outcomes remain saved; selected comparisons explicitly identify scope.

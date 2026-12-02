@@ -1,0 +1,19 @@
+[Unit]
+Description=Extra HDA-NQ workers admitted by free GPU memory
+After=hda-boundary-calibration-20261202.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=/home/dingjunjie/PythonCode/Project2/1030TPF
+ExecStart=/home/dingjunjie/anaconda3/envs/djjTF/bin/python -u /home/dingjunjie/PythonCode/Project2/1030TPF/scripts/run_boundary_calibration_extra_workers.py --root /home/dingjunjie/PythonCode/Project2/1030TPF/outputs/boundary_calibration_extension_20261202 --poll-seconds 20 --gpus 0 1 2 3
+Environment=OMP_NUM_THREADS=3
+Environment=MKL_NUM_THREADS=3
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=30
+StandardOutput=append:/home/dingjunjie/PythonCode/Project2/1030TPF/outputs/boundary_calibration_extension_20261202/extra.service.log
+StandardError=inherit
+
+[Install]
+WantedBy=default.target
