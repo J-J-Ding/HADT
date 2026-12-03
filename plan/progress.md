@@ -93,3 +93,5 @@ Host uptime reports boot at11:28. Controller/workers no longer existed,171comple
 
 ## 2026-12-03 — Half-hourly monitoring
 User explicitly requested checks every30minutes until all training and paper updates finish. Installed a persistent user-systemd timer at each hour's00/30minutes (Asia/Shanghai), with immediate first check. First report00:02:20:175/252complete,77remaining,7live study workers. Missing queue services are started; live slow tasks are preserved. Completion requires252records, publication success and pipeline-complete commit/push; then the timer disables itself. Local reports/history are retained and do not depend on the chat connection. Existing model, protocol, numerical settings and active workers were unchanged.
+
+2026-12-03: Compressed Introduction, Section 4.3 and Section 4.5; compiled and visually checked all six pages. All 20 citation keys and figure/table contents retained.
