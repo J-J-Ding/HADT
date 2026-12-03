@@ -87,6 +87,15 @@ Long-term probabilistic time series forecasting seeks to quantify future uncerta
 \keywords{Deformable attention, Non-crossing quantile regression, Probabilistic forecasting, Long-term time series forecasting}
 \maketitle
 
+% Declare the overview early so the two-column float can appear on page 2.
+\begin{figure*}[t]
+\centering
+\includegraphics[width=.98\textwidth]{figures/HDA-NQ_editable_architecture.pdf}
+\caption{Overall architecture of HDA-NQ.}
+\Description{A forecasting path and an expanded decoder show normalization, patches, residual MLP encoding, future-step queries, sparse interpolation, attention, ordered quantiles, and a common history correction.}
+\label{fig:architecture}
+\end{figure*}
+
 \section{Introduction}
 
 With the development of deep learning, data-driven methods have been widely applied to object detection~\cite{vidal2026hybrid}, energy forecasting~\cite{abisoye2024solar}, and financial analysis~\cite{krawczyk2025financial} owing to their feature extraction and nonlinear modeling capabilities. In time series forecasting, extracting informative features from historical observations and capturing complex temporal dependencies are essential for improving forecasting performance. However, conventional deterministic forecasting methods only provide point estimates of future observations and cannot adequately characterize predictive uncertainty. In contrast, probabilistic forecasting estimates conditional quantiles or predictive distributions to provide richer information about future uncertainty, thereby supporting risk assessment and decision-making~\cite{chen2025noncrossing}. Therefore, improving forecasting accuracy while effectively quantifying future uncertainty remains an important research problem in long-term time series forecasting.
@@ -128,18 +137,61 @@ Given historical observations $X\in\mathbb R^{B\times L\times C}$, the task of l
 \]
 Figure~\ref{fig:architecture} illustrates the overall framework.
 
+% Queue the main comparison before the method details to distribute floats.
+\begin{table*}[t]
+\centering\small
+\caption{Test pinball loss (mean $\pm$ SD, three seeds; $L=336$).}
+\label{tab:external}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrr@{}}
+\toprule
+Dataset & $H$ & HDA-NQ (Ours) & TimeMixer-NQ & iTransformer-NQ & PatchTST-NQ & DLinear-NQ \\
+\midrule
+\multirow{4}{*}{ETTh1} & 96 & \textbf{0.12966}$\pm$\textbf{0.00018} & 0.18999$\pm$0.01559 & 0.14322$\pm$0.00214 & 0.16706$\pm$0.01131 & 0.13798$\pm$0.00008 \\
+  & 192 & \textbf{0.14138}$\pm$\textbf{0.00134} & 0.19309$\pm$0.00661 & 0.15529$\pm$0.00186 & 0.16983$\pm$0.00558 & 0.14670$\pm$0.00003 \\
+  & 336 & \textbf{0.15376}$\pm$\textbf{0.00169} & 0.19071$\pm$0.00454 & 0.17107$\pm$0.00269 & 0.19117$\pm$0.01924 & 0.15504$\pm$0.00001 \\
+  & 720 & 0.18683$\pm$0.00068 & 0.20289$\pm$0.00900 & 0.18826$\pm$0.00207 & 0.20322$\pm$0.00415 & \textbf{0.17506}$\pm$\textbf{0.00017} \\
+\midrule
+\multirow{4}{*}{ETTh2} & 96 & \textbf{0.09332}$\pm$\textbf{0.00032} & 0.13038$\pm$0.00240 & 0.11572$\pm$0.00239 & 0.11235$\pm$0.00057 & 0.10340$\pm$0.00013 \\
+  & 192 & \textbf{0.10628}$\pm$\textbf{0.00152} & 0.14634$\pm$0.00161 & 0.12846$\pm$0.00086 & 0.12513$\pm$0.00207 & 0.11554$\pm$0.00038 \\
+  & 336 & \textbf{0.11581}$\pm$\textbf{0.00043} & 0.15782$\pm$0.00095 & 0.14485$\pm$0.00334 & 0.13640$\pm$0.00156 & 0.12381$\pm$0.00021 \\
+  & 720 & \textbf{0.12608}$\pm$\textbf{0.00111} & 0.27223$\pm$0.01288 & 0.16427$\pm$0.00085 & 0.22252$\pm$0.00672 & 0.14200$\pm$0.00142 \\
+\midrule
+\multirow{4}{*}{ETTm1} & 96 & \textbf{0.10678}$\pm$\textbf{0.00014} & 0.15352$\pm$0.00210 & 0.12642$\pm$0.00224 & 0.12624$\pm$0.00157 & 0.12073$\pm$0.00003 \\
+  & 192 & \textbf{0.11588}$\pm$\textbf{0.00056} & 0.15843$\pm$0.00052 & 0.13498$\pm$0.00075 & 0.13352$\pm$0.00112 & 0.12983$\pm$0.00007 \\
+  & 336 & \textbf{0.12530}$\pm$\textbf{0.00110} & 0.17110$\pm$0.00220 & 0.14342$\pm$0.00045 & 0.16500$\pm$0.04159 & 0.13844$\pm$0.00014 \\
+  & 720 & \textbf{0.14113}$\pm$\textbf{0.00102} & 0.17505$\pm$0.00204 & 0.15310$\pm$0.00122 & 0.15195$\pm$0.00272 & 0.14929$\pm$0.00010 \\
+\midrule
+\multirow{4}{*}{ETTm2} & 96 & \textbf{0.07538}$\pm$\textbf{0.00019} & 0.09264$\pm$0.00046 & 0.08629$\pm$0.00006 & 0.08322$\pm$0.00125 & 0.08315$\pm$0.00042 \\
+  & 192 & \textbf{0.08515}$\pm$\textbf{0.00010} & 0.10479$\pm$0.00348 & 0.09940$\pm$0.00065 & 0.09344$\pm$0.00077 & 0.09286$\pm$0.00026 \\
+  & 336 & \textbf{0.09397}$\pm$\textbf{0.00056} & 0.11878$\pm$0.00368 & 0.11038$\pm$0.00109 & 0.10334$\pm$0.00054 & 0.10358$\pm$0.00036 \\
+  & 720 & \textbf{0.10675}$\pm$\textbf{0.00043} & 0.13875$\pm$0.00977 & 0.12388$\pm$0.00030 & 0.11823$\pm$0.00034 & 0.11919$\pm$0.00019 \\
+\midrule
+\multirow{4}{*}{Traffic} & 96 & \textbf{0.08882}$\pm$\textbf{0.00008} & 0.09377$\pm$0.00352 & 0.10158$\pm$0.00723 & 0.09822$\pm$0.00045 & 0.09372$\pm$0.00006 \\
+  & 192 & \textbf{0.09221}$\pm$\textbf{0.00041} & 0.09528$\pm$0.00044 & 0.09963$\pm$0.00709 & 0.09965$\pm$0.00094 & 0.09514$\pm$0.00002 \\
+  & 336 & \textbf{0.09478}$\pm$\textbf{0.00002} & 0.10205$\pm$0.00235 & 0.10917$\pm$0.00058 & 0.10125$\pm$0.00054 & 0.09719$\pm$0.00009 \\
+  & 720 & \textbf{0.10053}$\pm$\textbf{0.00043} & 0.10537$\pm$0.00203 & 0.10308$\pm$0.00050 & 0.10680$\pm$0.00061 & 0.10259$\pm$0.00005 \\
+\midrule
+\multirow{4}{*}{Weather} & 96 & \textbf{0.05775}$\pm$\textbf{0.00012} & 0.08193$\pm$0.00093 & 0.07351$\pm$0.00025 & 0.06935$\pm$0.00051 & 0.07712$\pm$0.00054 \\
+  & 192 & \textbf{0.07219}$\pm$\textbf{0.00021} & 0.09711$\pm$0.00041 & 0.08777$\pm$0.00071 & 0.08372$\pm$0.00104 & 0.08923$\pm$0.00034 \\
+  & 336 & \textbf{0.08693}$\pm$\textbf{0.00048} & 0.13110$\pm$0.01648 & 0.10086$\pm$0.00254 & 0.11336$\pm$0.02825 & 0.10162$\pm$0.00032 \\
+  & 720 & \textbf{0.10422}$\pm$\textbf{0.00061} & 0.14493$\pm$0.00152 & 0.11566$\pm$0.00048 & 0.11625$\pm$0.00587 & 0.11652$\pm$0.00025 \\
+\midrule
+\multirow{4}{*}{Electricity} & 96 & 0.07306$\pm$0.00017 & 0.07397$\pm$0.00101 & 0.07405$\pm$0.00036 & \textbf{0.07216}$\pm$\textbf{0.00016} & 0.07631$\pm$0.00003 \\
+  & 192 & \textbf{0.07774}$\pm$\textbf{0.00007} & 0.08005$\pm$0.00117 & 0.07978$\pm$0.00047 & 0.08579$\pm$0.01483 & 0.08016$\pm$0.00001 \\
+  & 336 & \textbf{0.08267}$\pm$\textbf{0.00011} & 0.08719$\pm$0.00063 & 0.08349$\pm$0.00030 & 0.10648$\pm$0.00110 & 0.08486$\pm$0.00016 \\
+  & 720 & 0.09196$\pm$0.00019 & 0.09907$\pm$0.00092 & \textbf{0.09160}$\pm$\textbf{0.00064} & 0.09240$\pm$0.00040 & 0.09411$\pm$0.00021 \\
+\midrule
+\multicolumn{2}{l}{\textbf{1st Count}} & 25 & 0 & 1 & 1 & 1 \\
+\bottomrule
+\end{tabular*}
+\end{table*}
+
 \subsection{Historical Feature Extraction}
 Historical feature extraction represents the observed sequence as local temporal patterns for subsequent retrieval. HDA-NQ uses overlapping patches so that each representation describes a short segment rather than a single observation. Following training-set standardization and RevIN~\cite{kim2022revin}, linear projection and learnable positional embeddings encode each patch together with its location in the historical window.
 
 A two-block residual MLP encoder refines these representations while retaining the embedded patch information. Variables are processed independently with the same encoder. The resulting historical features $Z\in\mathbb R^{BC\times N\times D}$ preserve patch order and provide local contexts that the decoder can retrieve for different future steps, where $N$ is the number of patches and $D$ is the feature dimension.
 
-\begin{figure*}[t]
-\centering
-\includegraphics[width=.98\textwidth]{figures/HDA-NQ_editable_architecture.pdf}
-\caption{Overall architecture of HDA-NQ.}
-\Description{A forecasting path and an expanded decoder show normalization, patches, residual MLP encoding, future-step queries, sparse interpolation, attention, ordered quantiles, and a common history correction.}
-\label{fig:architecture}
-\end{figure*}
+
 
 \subsection{Horizon-Conditioned Deformable Retrieval}
 Different future steps may depend on different historical segments. HDA-NQ therefore constructs a query for each horizon. For each sample and variable, the temporal mean $c$ of the encoded history $Z$ provides context, while a learnable embedding $e_h$ identifies the future step:
@@ -189,53 +241,7 @@ Here, $\mu_{bc}$ and $s_{bc}$ are the window mean and standard deviation used by
 
 The entire framework is trained end-to-end by minimizing the mean pinball loss over all forecast steps, variables, and quantile levels.
 
-\begin{table*}[t]
-\centering\small
-\caption{Test pinball loss (mean $\pm$ SD, three seeds; $L=336$).}
-\label{tab:external}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}llrrrrr@{}}
-\toprule
-Dataset & $H$ & HDA-NQ (Ours) & TimeMixer-NQ & iTransformer-NQ & PatchTST-NQ & DLinear-NQ \\
-\midrule
-\multirow{4}{*}{ETTh1} & 96 & \textbf{0.12966}$\pm$\textbf{0.00018} & 0.18999$\pm$0.01559 & 0.14322$\pm$0.00214 & 0.16706$\pm$0.01131 & 0.13798$\pm$0.00008 \\
-  & 192 & \textbf{0.14138}$\pm$\textbf{0.00134} & 0.19309$\pm$0.00661 & 0.15529$\pm$0.00186 & 0.16983$\pm$0.00558 & 0.14670$\pm$0.00003 \\
-  & 336 & \textbf{0.15376}$\pm$\textbf{0.00169} & 0.19071$\pm$0.00454 & 0.17107$\pm$0.00269 & 0.19117$\pm$0.01924 & 0.15504$\pm$0.00001 \\
-  & 720 & 0.18683$\pm$0.00068 & 0.20289$\pm$0.00900 & 0.18826$\pm$0.00207 & 0.20322$\pm$0.00415 & \textbf{0.17506}$\pm$\textbf{0.00017} \\
-\midrule
-\multirow{4}{*}{ETTh2} & 96 & \textbf{0.09332}$\pm$\textbf{0.00032} & 0.13038$\pm$0.00240 & 0.11572$\pm$0.00239 & 0.11235$\pm$0.00057 & 0.10340$\pm$0.00013 \\
-  & 192 & \textbf{0.10628}$\pm$\textbf{0.00152} & 0.14634$\pm$0.00161 & 0.12846$\pm$0.00086 & 0.12513$\pm$0.00207 & 0.11554$\pm$0.00038 \\
-  & 336 & \textbf{0.11581}$\pm$\textbf{0.00043} & 0.15782$\pm$0.00095 & 0.14485$\pm$0.00334 & 0.13640$\pm$0.00156 & 0.12381$\pm$0.00021 \\
-  & 720 & \textbf{0.12608}$\pm$\textbf{0.00111} & 0.27223$\pm$0.01288 & 0.16427$\pm$0.00085 & 0.22252$\pm$0.00672 & 0.14200$\pm$0.00142 \\
-\midrule
-\multirow{4}{*}{ETTm1} & 96 & \textbf{0.10678}$\pm$\textbf{0.00014} & 0.15352$\pm$0.00210 & 0.12642$\pm$0.00224 & 0.12624$\pm$0.00157 & 0.12073$\pm$0.00003 \\
-  & 192 & \textbf{0.11588}$\pm$\textbf{0.00056} & 0.15843$\pm$0.00052 & 0.13498$\pm$0.00075 & 0.13352$\pm$0.00112 & 0.12983$\pm$0.00007 \\
-  & 336 & \textbf{0.12530}$\pm$\textbf{0.00110} & 0.17110$\pm$0.00220 & 0.14342$\pm$0.00045 & 0.16500$\pm$0.04159 & 0.13844$\pm$0.00014 \\
-  & 720 & \textbf{0.14113}$\pm$\textbf{0.00102} & 0.17505$\pm$0.00204 & 0.15310$\pm$0.00122 & 0.15195$\pm$0.00272 & 0.14929$\pm$0.00010 \\
-\midrule
-\multirow{4}{*}{ETTm2} & 96 & \textbf{0.07538}$\pm$\textbf{0.00019} & 0.09264$\pm$0.00046 & 0.08629$\pm$0.00006 & 0.08322$\pm$0.00125 & 0.08315$\pm$0.00042 \\
-  & 192 & \textbf{0.08515}$\pm$\textbf{0.00010} & 0.10479$\pm$0.00348 & 0.09940$\pm$0.00065 & 0.09344$\pm$0.00077 & 0.09286$\pm$0.00026 \\
-  & 336 & \textbf{0.09397}$\pm$\textbf{0.00056} & 0.11878$\pm$0.00368 & 0.11038$\pm$0.00109 & 0.10334$\pm$0.00054 & 0.10358$\pm$0.00036 \\
-  & 720 & \textbf{0.10675}$\pm$\textbf{0.00043} & 0.13875$\pm$0.00977 & 0.12388$\pm$0.00030 & 0.11823$\pm$0.00034 & 0.11919$\pm$0.00019 \\
-\midrule
-\multirow{4}{*}{Traffic} & 96 & \textbf{0.08882}$\pm$\textbf{0.00008} & 0.09377$\pm$0.00352 & 0.10158$\pm$0.00723 & 0.09822$\pm$0.00045 & 0.09372$\pm$0.00006 \\
-  & 192 & \textbf{0.09221}$\pm$\textbf{0.00041} & 0.09528$\pm$0.00044 & 0.09963$\pm$0.00709 & 0.09965$\pm$0.00094 & 0.09514$\pm$0.00002 \\
-  & 336 & \textbf{0.09478}$\pm$\textbf{0.00002} & 0.10205$\pm$0.00235 & 0.10917$\pm$0.00058 & 0.10125$\pm$0.00054 & 0.09719$\pm$0.00009 \\
-  & 720 & \textbf{0.10053}$\pm$\textbf{0.00043} & 0.10537$\pm$0.00203 & 0.10308$\pm$0.00050 & 0.10680$\pm$0.00061 & 0.10259$\pm$0.00005 \\
-\midrule
-\multirow{4}{*}{Weather} & 96 & \textbf{0.05775}$\pm$\textbf{0.00012} & 0.08193$\pm$0.00093 & 0.07351$\pm$0.00025 & 0.06935$\pm$0.00051 & 0.07712$\pm$0.00054 \\
-  & 192 & \textbf{0.07219}$\pm$\textbf{0.00021} & 0.09711$\pm$0.00041 & 0.08777$\pm$0.00071 & 0.08372$\pm$0.00104 & 0.08923$\pm$0.00034 \\
-  & 336 & \textbf{0.08693}$\pm$\textbf{0.00048} & 0.13110$\pm$0.01648 & 0.10086$\pm$0.00254 & 0.11336$\pm$0.02825 & 0.10162$\pm$0.00032 \\
-  & 720 & \textbf{0.10422}$\pm$\textbf{0.00061} & 0.14493$\pm$0.00152 & 0.11566$\pm$0.00048 & 0.11625$\pm$0.00587 & 0.11652$\pm$0.00025 \\
-\midrule
-\multirow{4}{*}{Electricity} & 96 & 0.07306$\pm$0.00017 & 0.07397$\pm$0.00101 & 0.07405$\pm$0.00036 & \textbf{0.07216}$\pm$\textbf{0.00016} & 0.07631$\pm$0.00003 \\
-  & 192 & \textbf{0.07774}$\pm$\textbf{0.00007} & 0.08005$\pm$0.00117 & 0.07978$\pm$0.00047 & 0.08579$\pm$0.01483 & 0.08016$\pm$0.00001 \\
-  & 336 & \textbf{0.08267}$\pm$\textbf{0.00011} & 0.08719$\pm$0.00063 & 0.08349$\pm$0.00030 & 0.10648$\pm$0.00110 & 0.08486$\pm$0.00016 \\
-  & 720 & 0.09196$\pm$0.00019 & 0.09907$\pm$0.00092 & \textbf{0.09160}$\pm$\textbf{0.00064} & 0.09240$\pm$0.00040 & 0.09411$\pm$0.00021 \\
-\midrule
-\multicolumn{2}{l}{\textbf{1st Count}} & 25 & 0 & 1 & 1 & 1 \\
-\bottomrule
-\end{tabular*}
-\end{table*}
+
 
 \section{Experiments}
 \label{sec:experiments}
