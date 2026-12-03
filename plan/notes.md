@@ -42,3 +42,5 @@
 - 2026-12-02: 用户进一步授权显存足够时每张卡同时运行多个程序。采用主队列+独立辅助调度，每GPU最多2个本研究worker，保留训练12GiB/仅评估6GiB可用显存门槛，不改batch或训练预算，不中断当前4个评估任务。训练由用户systemd服务管理，不依赖聊天/网络连接；论文编译默认使用已有离线缓存，Git推送失败后服务自动重试。
 
 2026-12-03: Reduced repeated background and result narration in Introduction/4.3/4.5 only. Preserved existing captions, float declarations, data, model equations and references.bib. Verified citation-set equality against pre-edit source (20 keys); full main PDF now six pages including references. Style check found no banned phrases; TeX environments manually reviewed. Build: .tools/tectonic/tectonic --only-cached --bundle https://relay.fullyjustified.net/default_bundle_v33.tar --outdir /tmp/hda-compression-build HADT_NQ_ICCRD2027_LaTeX/main.tex.
+
+2026-12-03: At user request, restored Introduction verbatim from 2cf5633; retained compressed Sections 4.3 and 4.5 and all citations. Recompiled main.pdf successfully; current manuscript is seven pages including references.
