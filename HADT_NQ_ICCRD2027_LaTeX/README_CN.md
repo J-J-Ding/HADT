@@ -63,6 +63,5 @@ Windows 安装 TeX Live 或 MiKTeX 后，运行 `compile_windows.bat` 编译正�
 
 ## 正文框架图
 
-最终框架图为 `figures/hda_nq_architecture.pdf`，由用户提供的
-`HDA-NQ_editable_architecture.pdf` 原样重命名。正文已引用该 PDF；
-旧框架图已移出投稿目录，归档至项目根目录 `outputs/architecture_replacement/20261201_171912`。
+正文直接引用用户调整后的 `figures/HDA-NQ_editable_architecture.pdf`。
+原框架图 `figures/hda_nq_architecture.pdf` 已删除。

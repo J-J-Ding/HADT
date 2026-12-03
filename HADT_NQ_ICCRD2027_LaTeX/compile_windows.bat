@@ -1,5 +1,6 @@
 @echo off
 setlocal
+cd /d "%~dp0"
 pdflatex -interaction=nonstopmode -halt-on-error main.tex
 if errorlevel 1 exit /b 1
 bibtex main
