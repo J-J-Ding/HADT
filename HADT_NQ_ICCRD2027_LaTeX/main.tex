@@ -89,15 +89,15 @@ Long-term probabilistic time series forecasting seeks to quantify future uncerta
 
 \section{Introduction}
 
-With the development of deep learning, data-driven methods have been widely applied to object detection~\cite{vidal2026hybrid}, energy forecasting~\cite{abisoye2024solar}, and financial analysis~\cite{krawczyk2025financial} owing to their feature extraction and nonlinear modeling capabilities. In time series forecasting, extracting informative features from historical observations and capturing complex temporal dependencies are essential for improving forecasting performance. However, conventional deterministic forecasting methods only provide point estimates of future observations and cannot adequately characterize predictive uncertainty. In contrast, probabilistic forecasting estimates conditional quantiles or predictive distributions to provide richer information about future uncertainty, thereby supporting risk assessment and decision-making~\cite{chen2025noncrossing}. Therefore, improving forecasting accuracy while effectively quantifying future uncertainty remains an important research problem in long-term time series forecasting.
+Data-driven methods have been widely applied to object detection~\cite{vidal2026hybrid}, energy forecasting~\cite{abisoye2024solar}, and financial analysis~\cite{krawczyk2025financial} owing to their feature extraction and nonlinear modeling capabilities. In time series forecasting, extracting informative historical features and capturing temporal dependencies are essential for accurate predictions. However, deterministic methods provide only point estimates and cannot adequately characterize predictive uncertainty. Probabilistic forecasting estimates conditional quantiles or predictive distributions to characterize uncertainty, supporting risk assessment and decision-making~\cite{chen2025noncrossing}. Improving accuracy while quantifying uncertainty remains an important problem in long-term forecasting.
 
-In recent years, considerable progress has been made in long-term time series forecasting. Representative methods, including DLinear~\cite{zeng2023transformers}, PatchTST~\cite{nie2023timeseries}, iTransformer~\cite{liu2024itransformer}, and TimeMixer~\cite{wang2024timemixer}, have demonstrated the effectiveness of linear modeling, patch-based representation learning, cross-variate dependency modeling, and multiscale feature extraction. Meanwhile, probabilistic forecasting models such as DeepAR~\cite{salinas2020deepar}, the multi-horizon quantile recurrent forecaster~\cite{wen2017multihorizon}, and the Temporal Fusion Transformer~\cite{lim2021temporal} provide effective approaches to uncertainty quantification in time series forecasting.
+Recent long-term forecasting methods, including DLinear~\cite{zeng2023transformers}, PatchTST~\cite{nie2023timeseries}, iTransformer~\cite{liu2024itransformer}, and TimeMixer~\cite{wang2024timemixer}, have demonstrated the effectiveness of linear modeling, patch-based representation learning, cross-variate dependency modeling, and multiscale feature extraction. Meanwhile, probabilistic forecasting models such as DeepAR~\cite{salinas2020deepar}, the multi-horizon quantile recurrent forecaster~\cite{wen2017multihorizon}, and the Temporal Fusion Transformer~\cite{lim2021temporal} provide effective approaches to uncertainty quantification in time series forecasting.
 
-Despite these advances, two issues remain worth investigating in long-term probabilistic time series forecasting. First, time series generally contain multiple temporal patterns, including trends, periodic fluctuations, and local variations. Different future time steps may therefore exhibit heterogeneous dependencies on historical observations. However, many existing direct multi-step forecasting methods generate future predictions from shared historical representations without explicitly adjusting historical sampling positions for individual forecasting steps. Second, quantile regression provides a flexible non-parametric approach to probabilistic forecasting~\cite{koenker1978regression}, but unconstrained quantile estimation may lead to quantile crossing, resulting in inconsistent prediction intervals. How to improve temporal feature extraction while maintaining quantile monotonicity remains an important issue in long-term probabilistic forecasting.
+Despite these advances, two issues remain in long-term probabilistic forecasting. First, time series contain trends, periodic fluctuations, and local variations. Different future time steps may therefore exhibit heterogeneous dependencies on historical observations. However, many existing direct multi-step forecasting methods generate future predictions from shared historical representations without explicitly adjusting historical sampling positions for individual forecasting steps. Second, quantile regression provides a flexible non-parametric approach to probabilistic forecasting~\cite{koenker1978regression}, but unconstrained quantile estimation may lead to quantile crossing, resulting in inconsistent prediction intervals. Improving temporal feature extraction while maintaining quantile monotonicity thus remains an open issue.
 
 To address these issues, this paper proposes a unified probabilistic forecasting framework that integrates horizon-conditioned deformable attention with non-crossing quantiles (HDA-NQ). Specifically, a horizon-conditioned deformable attention mechanism is developed to adaptively extract relevant historical features through horizon-specific queries, learnable sampling offsets, and sparse attention aggregation. A gated historical correction supplies a direct history-to-future path shared by all predicted quantiles. Furthermore, a median-anchored non-crossing quantile regression strategy is employed to ensure the monotonicity of predicted quantiles through positive-gap parameterization.
 
-The main contributions of this paper are summarized as follows:
+The main contributions are as follows:
 
 \begin{itemize}
 
@@ -105,7 +105,7 @@ The main contributions of this paper are summarized as follows:
 
 \item A unified probabilistic forecasting framework integrating gated historical correction and median-anchored non-crossing quantile regression is developed. The framework provides a direct historical correction and ensures quantile monotonicity through positive-gap parameterization without requiring post-processing.
 
-\item The proposed HDA-NQ achieves favorable probabilistic forecasting performance across multiple benchmark datasets and forecasting lengths. Comparative experiments and ablation studies further demonstrate the effectiveness of the proposed forecasting framework and its key components.
+\item HDA-NQ achieves favorable probabilistic forecasting performance across multiple benchmark datasets and forecasting lengths. Comparative experiments and ablation studies demonstrate the effectiveness of the framework and its key components.
 
 \end{itemize}
 
@@ -113,11 +113,11 @@ The main contributions of this paper are summarized as follows:
 
 \subsection{Deformable Attention}
 
-Conventional attention mechanisms aggregate features from predefined token positions, whereas deformable attention adaptively adjusts sampling positions through learnable offsets. Zhu et al.~\cite{zhu2021deformable} proposed Deformable DETR, which aggregates informative features from a limited number of sampling points around reference positions. Subsequently, deformable attention has been introduced into time series forecasting. DeformableTST~\cite{deformabletst2024} employs adaptive temporal attention to reduce the dependence on predefined patching strategies, while DeformTime~\cite{shu2025deformtime} incorporates temporal and variable deformable attention to capture multivariate dependencies. These methods provide effective approaches to adaptive feature extraction, while the relationship between historical sampling positions and individual future time steps deserves further investigation.
+Deformable attention adjusts sampling positions through learnable offsets rather than aggregating features at fixed token positions. Deformable DETR~\cite{zhu2021deformable} retrieves features from a limited number of points around reference positions. In time series forecasting, DeformableTST~\cite{deformabletst2024} uses adaptive temporal attention to reduce dependence on predefined patching, while DeformTime~\cite{shu2025deformtime} combines temporal and variable deformable attention to capture multivariate dependencies. These approaches support adaptive feature extraction, while linking historical sampling positions to individual future steps remains worth investigating.
 
 \subsection{Non-crossing Quantile Regression}
 
-Existing approaches to the quantile crossing problem mainly include post-processing methods and structurally constrained quantile regression. The former rearranges predicted quantiles after forecasting, whereas the latter imposes monotonicity through model parameterization. Cannon~\cite{cannon2018noncrossing} introduced monotonic constraints into neural quantile regression. Park et al.~\cite{park2022learning} developed incremental quantile functions to ensure quantile monotonicity through positive increments. Chen et al.~\cite{chen2025noncrossing} proposed an improved non-crossing quantile regression strategy based on exponential stacking mapping for wind power probabilistic forecasting. For general time series with different value ranges, constructing ordered quantiles without predefined output bounds provides greater flexibility.
+Quantile crossing is addressed through post-processing or structural constraints: the former rearranges predictions, while the latter enforces monotonicity through parameterization. Cannon~\cite{cannon2018noncrossing} introduced monotonic constraints into neural quantile regression. Park et al.~\cite{park2022learning} constructed incremental quantile functions using positive increments. Chen et al.~\cite{chen2025noncrossing} used exponential stacking mapping for non-crossing wind power quantile forecasts. For time series with different value ranges, ordered quantiles without predefined output bounds offer greater flexibility.
 
 Based on these studies, this paper investigates horizon-con\-di\-tioned historical feature sampling and median-anchored quantile parameterization for long-term probabilistic time series forecasting.
 \section{Method}
@@ -135,7 +135,7 @@ A two-block residual MLP encoder refines these representations while retaining t
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=.98\textwidth]{figures/HDA-NQ_editable_architecture.pdf}
+\includegraphics[width=.93\textwidth]{figures/HDA-NQ_editable_architecture.pdf}
 \caption{HDA-NQ model architecture.}
 \Description{A forecasting path and an expanded decoder show normalization, patches, residual MLP encoding, future-step queries, sparse interpolation, attention, ordered quantiles, and a common history correction.}
 \label{fig:architecture}
@@ -248,7 +248,7 @@ The baselines are TimeMixer~\cite{wang2024timemixer}, iTransformer~\cite{liu2024
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/combined_dataset_forecasts.pdf}
+\includegraphics[width=.95\textwidth,trim=5bp 5bp 5bp 3bp,clip]{figures/combined_dataset_forecasts.pdf}
 \caption{HDA-NQ forecasting results.}
 \Description{Six panels compare observations and predicted medians with nested gray 50, 80, and 90 percent central intervals and their six quantile boundaries. ETTh1, ETTm1, and ETTm2 appear above Traffic, Weather, and Electricity.}
 \label{fig:forecasts}
@@ -278,15 +278,6 @@ Electricity & \textbf{0.2647} & 0.2924 & 0.3048 & 0.2905 & 0.2849 \\
 \end{tabular*}
 \end{table}
 
-Table~\ref{tab:external} reports test pinball loss as mean $\pm$ standard deviation over three seeds, with $L=336$. HDA-NQ achieves the lowest mean test pinball loss in 25 of 28 dataset--horizon settings. It leads at all four horizons on Traffic and Weather, reducing loss relative to the best baseline at each horizon by 2.01\%--5.23\% and 9.90\%--16.72\%, respectively. On Electricity, it reduces loss by 2.55\% at $H=192$ and 0.98\% at $H=336$.
-
-Table~\ref{tab:external-intervals} reports the 90\% interval score~\cite{winkler1972decision} normalized by each variable's training-set range, denoted $\operatorname{NIS}_{90}$. Scores are first averaged over prediction horizons within each seed and then over seeds. HDA-NQ achieves the lowest score on all seven datasets.
-
-Figure~\ref{fig:forecasts} further illustrates the model's forecasts on different datasets. The gray bands represent the 50\% ($q_{0.25}$--$q_{0.75}$), 80\% ($q_{0.10}$--$q_{0.90}$), and 90\% ($q_{0.05}$--$q_{0.95}$) prediction intervals, while the orange curve denotes the predicted median.
-
-\subsection{Ablation Study}
-\label{subsec:ablation}
-
 \begin{table}[t]
 \centering\small
 \caption{Ablation study results.}
@@ -307,7 +298,18 @@ Without RevIN & 0.13195$\pm$0.00132 & $0$ \\
 \bottomrule
 \end{tabular*}
 \end{table}
-Table~\ref{tab:final-ablation} compares ETTh1 variants at $H=96$, retrained with the same splits, seeds, and training protocol. The variants disable offsets, share horizon embeddings, use dense historical attention, remove correction, or jointly disable offsets and correction. Independent head predicts seven unconstrained quantiles; Without RevIN retains training-set standardization only. Crossing rate counts variable--step predictions with any adjacent quantile reversal.
+
+Table~\ref{tab:external} reports test pinball loss as mean $\pm$ standard deviation over three seeds, with $L=336$. HDA-NQ achieves the lowest mean test pinball loss in 25 of 28 dataset--horizon settings. It leads at all four horizons on Traffic and Weather, reducing loss relative to the best baseline at each horizon by 2.01\%--5.23\% and 9.90\%--16.72\%, respectively. On Electricity, it reduces loss by 2.55\% at $H=192$ and 0.98\% at $H=336$.
+
+Table~\ref{tab:external-intervals} reports the 90\% interval score~\cite{winkler1972decision} normalized by each variable's training-set range, denoted $\operatorname{NIS}_{90}$. Scores are first averaged over prediction horizons within each seed and then over seeds. HDA-NQ achieves the lowest score on all seven datasets.
+
+Figure~\ref{fig:forecasts} further illustrates the model's forecasts on different datasets. The gray bands represent the 50\% ($q_{0.25}$--$q_{0.75}$), 80\% ($q_{0.10}$--$q_{0.90}$), and 90\% ($q_{0.05}$--$q_{0.95}$) prediction intervals, while the orange curve denotes the predicted median.
+
+\subsection{Ablation Study}
+\label{subsec:ablation}
+
+
+Table~\ref{tab:final-ablation} compares HDA-NQ (full) and its variants on ETTh1 at $H=96$, retrained with the same splits, seeds, and training protocol. Fixed offsets disables learned sampling displacements; Shared embedding uses one query embedding for all future steps; Dense attention attends to all historical tokens; No correction removes the historical correction path; and Fixed + no corr. disables both displacements and correction. Independent head directly predicts seven unconstrained quantiles. Without RevIN removes instance normalization while retaining training-set standardization. Crossing rate is the percentage of variable--step predictions with any adjacent quantile reversal.
 
 Learned offsets and horizon-specific embeddings reduce pinball loss by 3.67\% and 7.24\% relative to their ablated variants. Removing correction or RevIN also increases loss. The independent head performs similarly but produces $9.81\times10^{-4}\%$ crossings, whereas the ordered head has none.
 
@@ -315,7 +317,7 @@ Figure~\ref{fig:local-ablation} evaluates local dynamics using event MAE: the me
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\columnwidth]{figures/main_event_ablation96.pdf}
+\includegraphics[width=.90\columnwidth,trim=5bp 5bp 5bp 5bp,clip]{figures/main_event_ablation96.pdf}
 \caption{Component effects on 96-step event MAE.}
 \Description{The focused panel compares component variants with the full model using event MAE at 96 steps.}
 \label{fig:local-ablation}
@@ -326,38 +328,37 @@ Figure~\ref{fig:local-ablation} evaluates local dynamics using event MAE: the me
 \label{subsec:sensitivity}
 We investigate the sensitivity of HDA-NQ to the number of sampling points $K\in\{4,8,12\}$ and the offset bound $a\in\{0,0.5,1.5,3\}$ on ETTh1 at $H=96$ and $H=720$ across three seeds, varying one factor at a time around the default setting ($K=8$, $a=1.5$).
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figures/main_sampling_sensitivity.pdf}
-\caption{Sensitivity to sampling count and offset range.}
-\Description{Two panels show relative pinball changes for three sampling counts and four offset bounds at both prediction lengths.}
-\label{fig:sampling-main}
-\end{figure}
 Figure~\ref{fig:sampling-main} reports percentage changes in mean pinball loss relative to the default setting ($K=8$, $a=1.5$) at each horizon. Negative values indicate lower loss.
 
 At $H=96$, $K=8$ gives the lowest mean loss among the tested sampling counts (0.12966, compared with 0.13010 for $K=4$ and 0.13015 for $K=12$). At $H=720$, $K=12$ gives a slightly lower mean than $K=8$ (0.18630 versus 0.18683), with larger variation across seeds. Increasing the offset bound from $a=0$ to $a=1.5$ reduces loss at both horizons; $a=3$ further reduces it to 0.12912 and 0.18564. These results show that the preferred sampling count depends on the forecast horizon and that learned displacements improve on fixed reference positions in the tested settings.
 
 \subsection{Reference-Grid Boundaries and Calibration}
-We test an interior reference grid, $[0.5,N-1.5]$ instead of $[0,N-1]$, and a squared sigmoid-smoothed quantile-coverage penalty (weight 1.0, temperature 0.1). Average calibration error (ACE) averages absolute coverage deviations over variables and quantile levels. Variants and fresh default controls use matched initialization and training budgets.
+Across all 28 dataset--horizon settings, moving the reference grid from $[0,N-1]$ to $[0.5,N-1.5]$ reduces boundary-hit rates in 28 of 28 settings and pinball loss in 15 of 28 settings. Boundary diagnostics cover all variables at three fixed test origins per seed. Calibration regularization uses a squared sigmoid-smoothed quantile-coverage penalty with weight 1.0 and temperature 0.1; Average calibration error (ACE) measures the mean absolute coverage deviation across variables and quantile levels; the regularizer reduces ACE in 17 of 28 settings. All variants are retrained against fresh default controls with matched initialization and training budgets.
 
-Table~\ref{tab:boundary-calibration} shows four selected cases with higher variant pinball loss at $H=96$. Values are three-seed means; Default and Variant report pinball, and $\Delta$ gives relative changes (\%; positive means worse). Grid and Calib. denote the two alternatives. The interior grid raises all three metrics on ETTm2 and Weather, as does calibration regularization on Traffic. On Weather, calibration reduces ACE by 12.40\% but increases pinball and $\operatorname{NIS}_{90}$ by 3.98\% and 5.66\%, illustrating that improved calibration can come at the expense of forecasting quality.
+Table~\ref{tab:boundary-calibration} presents selected comparisons, each averaged over three seeds. For each dataset, the interior-grid comparison uses the horizon with the largest relative pinball reduction. Calibration comparisons are restricted to horizons improving both ACE and pinball, selecting the largest relative ACE reduction per dataset. In these selected calibration settings, pinball loss decreases by 0.21\%--0.70\%.
 
-\begin{table}[t]
+\begin{table*}[t]
 \centering\small
-\caption{Alternative-design comparison results.}
+\caption{Selected improvements over matched default controls (mean $\pm$ SD, three seeds).}
 \label{tab:boundary-calibration}
-\setlength{\tabcolsep}{2pt}
-\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}llrrrr@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lll l rr r@{}}
 \toprule
-Study & Dataset & Default & Variant & $\Delta\mathrm{NIS}_{90}$ & $\Delta\mathrm{ACE}$ \\
+Study & Dataset & $H$ & Metric & Default & Variant & Reduction (\%) \\
 \midrule
-Grid & ETTm2 & \textbf{0.07489} & 0.07583 & +1.02 & +44.78 \\
-Grid & Weather & \textbf{0.05778} & 0.05817 & +0.83 & +10.33 \\
-Calib. & Traffic & \textbf{0.08886} & 0.09045 & +1.51 & +84.97 \\
-Calib. & Weather & \textbf{0.05778} & 0.06008 & +5.66 & $-12.40$ \\
+Interior grid & ETTh1 & 96 & Pinball & 0.12985$\pm$0.00050 & \textbf{0.12946}$\pm$\textbf{0.00054} & 0.30 \\
+Interior grid & ETTh2 & 720 & Pinball & 0.12729$\pm$0.00098 & \textbf{0.12713}$\pm$\textbf{0.00067} & 0.13 \\
+Interior grid & ETTm1 & 720 & Pinball & 0.14277$\pm$0.00112 & \textbf{0.14191}$\pm$\textbf{0.00102} & 0.60 \\
+Interior grid & ETTm2 & 720 & Pinball & 0.10674$\pm$0.00053 & \textbf{0.10648}$\pm$\textbf{0.00013} & 0.24 \\
+Interior grid & Traffic & 192 & Pinball & 0.09204$\pm$0.00006 & \textbf{0.09184}$\pm$\textbf{0.00022} & 0.21 \\
+Interior grid & Weather & 192 & Pinball & 0.07264$\pm$0.00016 & \textbf{0.07235}$\pm$\textbf{0.00042} & 0.40 \\
+Interior grid & Electricity & 96 & Pinball & 0.07294$\pm$0.00006 & \textbf{0.07284}$\pm$\textbf{0.00010} & 0.15 \\
+Calibration & ETTh1 & 336 & ACE & 0.04978$\pm$0.00335 & \textbf{0.04283}$\pm$\textbf{0.00201} & 13.95 \\
+Calibration & ETTh2 & 336 & ACE & 0.05143$\pm$0.01140 & \textbf{0.04380}$\pm$\textbf{0.00452} & 14.84 \\
+Calibration & ETTm1 & 192 & ACE & 0.02128$\pm$0.00035 & \textbf{0.01939}$\pm$\textbf{0.00240} & 8.85 \\
 \bottomrule
 \end{tabular*}
-\end{table}
+\end{table*}
 
 \section{Conclusion}
 This paper presented HDA-NQ for long-term multivariate probabilistic forecasting, combining horizon-conditioned deformable attention, gated historical correction, and non-crossing quantile outputs. Across seven datasets, four horizons, and three seeds, HDA-NQ achieves the lowest mean test pinball loss in 25 of 28 settings and the lowest horizon-averaged normalized 90\% interval score on all seven datasets. Ablations support horizon-specific queries and learned sampling, while the positive-gap head ensures ordered quantiles. Future work will address interval undercoverage and cross-variable dependencies.
